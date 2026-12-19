@@ -209,9 +209,9 @@ assert(
   'global touch controls must use the Creator 2.4.15-compatible internal dispatcher'
 );
 assert(
-  /const hardwareKeyMarker = 'LongMarch hardware key bridge'/.test(modernizeAndroid) &&
-    /const hardwareKeyInstalled =/.test(modernizeAndroid) &&
-    /private static int mapMovementKey\\\(int keyCode\\\)/.test(modernizeAndroid) &&
+  /activityTemplate\.replace\(activityClass, 'public class AppActivity extends ControllerActivity/.test(modernizeAndroid) &&
+    /ControllerActivity\.java/.test(modernizeAndroid) &&
+    /android\.intent\.category\.LEANBACK_LAUNCHER/.test(modernizeAndroid) &&
     /Remove-Item -LiteralPath \$resolvedGeneratedBuild -Recurse -Force/.test(releaseBuild),
   'Android generation must not inject the hardware-key bridge twice across debug/release builds'
 );

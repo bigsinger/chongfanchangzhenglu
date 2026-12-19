@@ -111,13 +111,14 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 this.fitViewport();
                 var t = this, e = cc.sequence(cc.scaleTo(.7, 1.1), cc.scaleTo(.7, 1)), o = cc.repeatForever(e);
                 this.node_con.runAction(o);
-                this.node.on(cc.Node.EventType.TOUCH_START, function () {
-                    if (t.isTxtAct) {
-                        t.lb_txt.node.stopAllActions();
-                        t.lb_txt.string = t.curTxt;
-                        t.isTxtAct = !1;
-                    } else t.nextPlot();
-                }, this);
+                this.node.on(cc.Node.EventType.TOUCH_START, this.advance, this);
+            };
+            e.prototype.advance = function () {
+                if (this.isTxtAct) {
+                    this.lb_txt.node.stopAllActions();
+                    this.lb_txt.string = this.curTxt;
+                    this.isTxtAct = !1;
+                } else this.nextPlot();
             };
             e.prototype.nextPlot = function () {
                 var t = this;

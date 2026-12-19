@@ -50,17 +50,24 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 l.default.refreshSoundVolumes();
                 var t = this.node_bgm.getChildByName("slider_bgm"), e = t.getComponent(cc.Slider);
                 e.progress = r.default.MUSIC_BGM;
-                e.enabled = cc.sys.localStorage.getItem("BGM_ENABLED") || !0;
+                e.enabled = l.default.isEnabled("BGM_ENABLED");
                 t.getChildByName("node_mask").width = 406 * r.default.MUSIC_BGM;
                 this.node_bgm.getChildByName("label_val").getComponent(cc.Label).string = Math.floor(100 * r.default.MUSIC_BGM) + "%";
                 var o = this.node_sound.getChildByName("slider_sound"), i = o.getComponent(cc.Slider);
                 i.progress = r.default.MUSIC_SOUND;
-                i.enabled = cc.sys.localStorage.getItem("SOUND_ENABLED") || !0;
+                i.enabled = l.default.isEnabled("SOUND_ENABLED");
                 o.getChildByName("node_mask").width = 406 * r.default.MUSIC_SOUND;
                 this.node_sound.getChildByName("label_val").getComponent(cc.Label).string = Math.floor(100 * r.default.MUSIC_SOUND) + "%";
                 var n = this.node_voice.getChildByName("slider_voice"), a = n.getComponent(cc.Slider);
                 a.progress = r.default.MUSIC_VOICE;
-                a.enabled = cc.sys.localStorage.getItem("VOICE_ENABLED") || !0;
+                a.enabled = l.default.isEnabled("VOICE_ENABLED");
+                // 本地存储的 "false" 是非空字符串，不能直接当作开关状态。
+                this.audioRows = [e, i, a].map(function (slider, index) {
+                    var name = ["bgm", "sound", "voice"][index] + "_toggle";
+                    var toggle = slider.node.parent.parent.getChildByName(name).getComponent(cc.Toggle);
+                    toggle.isChecked = slider.enabled;
+                    return { slider: slider, toggle: toggle };
+                });
                 n.getChildByName("node_mask").width = 406 * r.default.MUSIC_VOICE;
                 this.node_voice.getChildByName("label_val").getComponent(cc.Label).string = Math.floor(100 * r.default.MUSIC_VOICE) + "%";
             };
@@ -109,9 +116,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
             e.prototype.resetBack = function () {
                 if (!this.m_isCheck) {
                     l.default.playSound("ui/warning.mp3");
-                    cc.director.resume();
                     h.default.open("dialog/tipsDialog", ["<b><size=40>是否重置游戏进度？</>", "（请慎重选择！）", function () {
-                        cc.director.resume();
                         console.log("==确定=回调=");
                         s.default.cleanAllSave();
                         r.default.chapter = 1;
@@ -132,14 +137,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                         setTimeout(function () {
                             cc.game.restart();
                         }, 200);
-                    }, null, "进度重置，将会自动重启游戏！"], function () {
-                        if (cc.find("Canvas").getChildByName("node_control")) {
-                            console.log("=opencall==node_control==");
-                            setTimeout(function () {
-                                cc.director.pause();
-                            }, 50);
-                        }
-                    });
+                    }, null, "进度重置，将会自动重启游戏！"]);
                 }
             };
             e.prototype.sliderBack = function (t, e) {

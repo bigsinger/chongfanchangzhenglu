@@ -15,7 +15,7 @@ Object.defineProperty(o, "__esModule", {
 var i = {
     _mapTips: {
         scenes_d1_1: "在村庄寻找食物和水，帮助沿途百姓",
-        scenes_d1_2: "继续向前寻找红军并留意人物气泡",
+        scenes_d1_2: "向右寻找空桶，取到后从门口返回村庄",
         scenes_d2_1: "跟随队伍推进，救助受伤的战士",
         scenes_d2_2: "寻找水源并向老农了解长征史实",
         scenes_d3_1: "跟随队伍前进，寻找工具排除障碍",
@@ -101,7 +101,8 @@ var i = {
             "红薯_熟": "熟红薯",
             "红薯_糊": "烤焦红薯"
         };
-        return e[t.nameid] || o[t.name] || t.name || "物品";
+        var goods = this._goods && this._goods[t.nameid];
+        return e[t.nameid] || o[t.name] || t.name || goods && goods.name || "物品";
     },
 
     _collectionName: function (t) {
@@ -193,6 +194,23 @@ var i = {
 
     _heldGoods: function (t) {
         return t && t.hero_ts && t.hero_ts.goods || null;
+    },
+
+    // 章节引导可以指向远处的任务，但操作提示必须与当前碰撞栈选中的对象一致。
+    // 不调用 getEvent()，它会改变引导气泡及后续事件执行状态。
+    contactAction: function (scene, node) {
+        var item = node && node.activeInHierarchy && node.getComponent("InteractiveObject");
+        if (!item || !item.getOpType()) return "";
+        var conf = item.getConf(), events = item.eventArr || [];
+        for (var i = 0; i < events.length; ++i) {
+            var event = events[i];
+            if (event.isFinish) continue;
+            if (Number(event.key) > 1000) break;
+            if (Number(event.trigger) > 1) {
+                return this._actionText({ conf: conf, event: event }, this._heldGoods(scene), scene.mapName);
+            }
+        }
+        return "";
     },
 
     _candidate: function (t, e, o) {
@@ -330,7 +348,8 @@ var i = {
         };
     },
 
-    init: function (t, e) {
+    init: function (t, e, goods) {
+        this._goods = goods;
         if (!t || !t.camera_ui || t.m_objectiveNode) return;
         var o = new cc.Node("objectiveTracker");
         o.group = "ui";
@@ -367,12 +386,13 @@ var i = {
     update: function (t, e) {
         if (!t || !t.m_objectiveLabel) return;
         var o = this.describe(t, e);
-        var n = "当前目标：" + o.objective;
+        var n = "当前目标：" + o.objective.replace(/^当前目标需要/, "需要");
         t.m_objectiveLabel.string !== n && (t.m_objectiveLabel.string = n);
         if (t.m_actionTargetNode && t.m_actionTargetLabel) {
-            var i = !!(o.action && t.btn_user && t.btn_user.activeInHierarchy);
+            var action = this.contactAction(t, e && e.cItem);
+            var i = !!(action && t.btn_user && t.btn_user.activeInHierarchy);
             t.m_actionTargetNode.active = i;
-            i && t.m_actionTargetLabel.string !== o.action && (t.m_actionTargetLabel.string = o.action);
+            if (t.m_actionTargetLabel.string !== action) t.m_actionTargetLabel.string = action;
         }
     },
 

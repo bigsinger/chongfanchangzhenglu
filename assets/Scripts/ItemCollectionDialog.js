@@ -90,6 +90,14 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     }
                 }
                 var r = this.itemcontent.children[0];
+                // 部分章节没有配置藏品。翻页仍应可用，不能解引用空槽位或沿用上一页的详情。
+                if (!r) {
+                    this.magnify_sp.opacity = 0;
+                    this.magnify_name.string = "本节暂无收藏道具";
+                    this.magnify_ms.string = "";
+                    if (this.magnify_where) this.magnify_where.string = "";
+                    return;
+                }
                 r.getChildByName("image_xz").active = !0;
                 var c = "item/itemmax/" + this.m_nowData[r.ID].imgname;
                 this.magnify_sp.opacity = 255;

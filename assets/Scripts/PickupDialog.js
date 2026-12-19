@@ -92,6 +92,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
             e.prototype.chickOver = function () {
                 var t = this;
                 if (this.isReady) {
+                    this.isReady = !1;
                     this.node_black.active = !1;
                     var e = l.default.gameManager.mask_goods.x - 664 + 50 + this.goodsIndex * this.GOODS_WIDTH, o = l.default.gameManager.mask_goods.y, i = cc.spawn(cc.scaleTo(.3, .3), cc.moveTo(.3, cc.v2(e, o)));
                     this.sp_pickup.node.runAction(cc.sequence(i, cc.callFunc(function () {

@@ -44,6 +44,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 return e;
             }
             e.prototype.onLoad = function () {
+                require("./ControllerInput").bind(this, "menu");
                 displayAdapter.default.apply(this.node, {
                     referenceWidth: 1650
                 });
@@ -51,7 +52,11 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 // 章节完成和结局弹窗。
                 v.default.releasePrefix("gk/d");
                 this.label_version.string = r.default._version;
-                1 == r.default.chapter && 1 == r.default.mapIndex ? this.setSpriteFrame(this.sp_state, "public/btn_xyx") : this.setSpriteFrame(this.sp_state, "public/btn_jxyx");
+                // 取水后回到 1-1 仍然有存档，不能仅按地图编号显示“新游戏”。
+                var savedMaps = require("./GameConfigManager").default.tempData;
+                var firstStart = 1 == r.default.chapter && 1 == r.default.mapIndex &&
+                    !(savedMaps && savedMaps.scenes_d1_1);
+                this.setSpriteFrame(this.sp_state, firstStart ? "public/btn_xyx" : "public/btn_jxyx");
                 this.setClick(this.node);
                 cc.debug.setDisplayStats(!1);
             };

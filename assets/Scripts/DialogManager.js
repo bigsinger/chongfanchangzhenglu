@@ -20,6 +20,8 @@ Object.defineProperty(o, "__esModule", {
                 var n = "prefab/" + t, a = t, c = ++this._requestSeed, l = cc.director.getScene && cc.director.getScene();
                 this.close(a);
                 this._pendingMap[a] = c;
+                // 异步加载的第一帧就收回玩法输入，不等待弹窗资源就绪。
+                if (this.onModalOpening) this.onModalOpening();
                 r.default.load(n, cc.Prefab, function (s, r) {
                     // 预制体可能在第二次开关请求后才加载完，只有最新请求可以创建节点，
                     // 否则会留下无法跟踪的模态层覆盖玩法。
@@ -60,6 +62,7 @@ Object.defineProperty(o, "__esModule", {
                 };
                 this._nodeKeyMap[c.name] = t;
                 var r = c.getComponent(assetCatalog.default.componentName(c.name));
+                this._popupMap[t].view = r;
                 r && r.initData(o);
                 a.addChild(c);
                 c.on(cc.Node.EventType.TOUCH_END, function () {
@@ -85,6 +88,18 @@ Object.defineProperty(o, "__esModule", {
                     }
                     i = null;
                 }
+            };
+            // 按显示层级选择最上层窗口；加载中的弹窗也占用输入，避免连续确认穿透。
+            t.controllerTarget = function () {
+                for (var id in this._pendingMap) if (this._pendingMap[id]) return { pending: true };
+                var top = null;
+                for (var key in this._popupMap) {
+                    var entry = this._popupMap[key], node = entry && entry.pop;
+                    if (!node || !cc.isValid(node, true) || !node.activeInHierarchy) continue;
+                    if (!top || node.zIndex > top.pop.zIndex ||
+                        node.zIndex === top.pop.zIndex && node.getSiblingIndex() > top.pop.getSiblingIndex()) top = entry;
+                }
+                return top;
             };
             t.hasOpenPopup = function () {
                 for (var t in this._pendingMap) if (this._pendingMap[t]) return !0;

@@ -54,7 +54,6 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 e.m_orderIndex = 0;
                 e.m_maxScale = 4;
                 e.m_nowScale = 0;
-                e.m_isCheck = !1;
                 e.m_videoUrl = "";
                 e.isGoGame = !1;
                 e.m_cgTsAry = [];
@@ -66,6 +65,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 return e;
             }
             e.prototype.onLoad = function () {
+                require("./ControllerInput").bind(this, "transition");
                 displayAdapter.default.apply(this.node, {
                     referenceWidth: 1650,
                     coverNodes: [this.img_bg, this.cg_node]
@@ -157,6 +157,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
             };
             e.prototype.jumpBack = function () {
                 var t = this;
+                this.m_canSkipAnimation = !1;
                 this.m_cgAnimationToken++;
                 l.default.playSound("ui/back.mp3");
                 console.log("---------------- layer_black 1m_isLoadIndx =", this.m_isLoadIndx);
@@ -186,6 +187,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 }
             };
             e.prototype.setAnimation = function (t) {
+                this.m_canSkipAnimation = !0;
                 void 0 === t && (t = 1);
                 var o = this, i = ++this.m_cgAnimationToken;
                 for (var e in this.m_animationAry) {
@@ -199,6 +201,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 }
                 this.scheduleOnce(function () {
                     if (i != o.m_cgAnimationToken || !o.cg_node.active) return;
+                    o.m_canSkipAnimation = !1;
                     console.warn("------------ 章节 CG 完成回调超时，继续后续流程");
                     o.m_cgAnimationToken++;
                     o.btn_skip.active = !1;
@@ -214,6 +217,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 }
             };
             e.prototype.aniComplete = function (t) {
+                if (!this.m_canSkipAnimation) return;
                 var e = this;
                 this.m_nowName != t && this.m_nowCgIndex++;
                 console.log("==播放完成的动作==" + t);
@@ -224,6 +228,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     this.m_nowCgIndex = 0;
                 }
                 if ("C006" == t) {
+                    this.m_canSkipAnimation = !1;
                     console.log("==全部播放完成==");
                     this.m_cgAnimationToken++;
                     this.btn_skip.active = !1;
@@ -412,11 +417,11 @@ var i, n = this && this.__extends || (i = function (t, e) {
                             return;
                         }
                         console.error("----------- 章节资源加载失败 " + t, i);
-                        e.plot_label.string = "资源加载失败，点击返回主菜单";
+                        e.plot_label.string = "资源加载失败，点击或按 OK 返回主菜单";
                         e.img_bg.active = !0;
-                        e.img_bg.once(cc.Node.EventType.TOUCH_START, function () {
+                        e.awaitContinue(function () {
                             cc.director.loadScene("mainScene");
-                        }, e);
+                        });
                         return;
                     }
                     e.onComplete();
@@ -432,24 +437,34 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 this.m_isLoadIndx++;
                 this.gotoGk();
             };
+            // 触摸与按键共用一次性继续回调；提前按下不跳过加载，连按也不重复切场。
+            e.prototype.awaitContinue = function (callback) {
+                this.m_controllerContinue = callback;
+                this.img_bg.off(cc.Node.EventType.TOUCH_START, this.continueChapter, this);
+                this.img_bg.on(cc.Node.EventType.TOUCH_START, this.continueChapter, this);
+            };
+            e.prototype.continueChapter = function () {
+                var callback = this.m_controllerContinue;
+                if (!callback) return;
+                this.m_controllerContinue = null;
+                this.img_bg.off(cc.Node.EventType.TOUCH_START, this.continueChapter, this);
+                callback();
+            };
             e.prototype.gotoGk = function () {
                 var t = this;
                 console.log("----------- this.m_isLoadIndx " + this.m_isLoadIndx);
                 console.log("----------- this.m_isLoadNeed " + this.m_isLoadNeed);
                 if (this.m_isLoadIndx == this.m_isLoadNeed) {
-                    this.plot_label.string = "点击任意位置继续";
+                    this.plot_label.string = "点击或按 OK 继续";
                     var e = cc.sequence(cc.scaleTo(1, 1.15), cc.scaleTo(1, 1));
                     this.plot_label.node.runAction(cc.repeatForever(e));
-                    this.img_bg.on(cc.Node.EventType.TOUCH_START, function () {
-                        if (!t.m_isCheck) {
-                            t.m_isCheck = !0;
-                            t.plot_label.node.stopAllActions();
-                            t.layer_black.opacity = 255;
-                            t.layer_black.active = !0;
-                            if (t.m_chapterVideo) t.showTitles(t.m_chapterVideo.txt); else {
-                                t.m_isLoadIndx++;
-                                t.gotoGk();
-                            }
+                    this.awaitContinue(function () {
+                        t.plot_label.node.stopAllActions();
+                        t.layer_black.opacity = 255;
+                        t.layer_black.active = !0;
+                        if (t.m_chapterVideo) t.showTitles(t.m_chapterVideo.txt); else {
+                            t.m_isLoadIndx++;
+                            t.gotoGk();
                         }
                     });
                 }

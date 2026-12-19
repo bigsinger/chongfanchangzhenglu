@@ -16,9 +16,9 @@ param(
     [Parameter(Mandatory)]
     [string]$SigningProperties,
     [ValidateRange(1, 2100000000)]
-    [int]$VersionCode = 2026072902,
+    [int]$VersionCode = 2026122001,
     [ValidatePattern('^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$')]
-    [string]$VersionName = '1.2.0',
+    [string]$VersionName = '1.3.0',
     [ValidatePattern('^[A-Z]$')]
     [string]$DriveLetter = 'S',
     [switch]$SkipGenerate,
@@ -136,6 +136,15 @@ if (-not $SkipGenerate) {
             ) -ne 'build') {
             throw "拒绝清理非预期生成目录：$resolvedGeneratedBuild"
         }
+        if ($SkipNative) {
+            # Creator 须从空路径生成模板；只缓存上一次构建的 Release 链接产物，
+            # 不把调试库、其他 ABI 或上次修改过的 Activity 带入新工程。
+            $linkedRelease = Join-Path $resolvedGeneratedBuild 'native-release\obj\local\arm64-v8a\libcocos2djs.so'
+            $cachedRelease = Join-Path $projectRoot 'build\arm64-release-cache\libcocos2djs.so'
+            Assert-File -Path $linkedRelease -Description 'arm64 Release 原生库'
+            New-Item -ItemType Directory -Path (Split-Path -Parent $cachedRelease) -Force | Out-Null
+            Copy-Item -LiteralPath $linkedRelease -Destination $cachedRelease -Force
+        }
         Remove-Item -LiteralPath $resolvedGeneratedBuild -Recurse -Force
     }
 
@@ -181,6 +190,10 @@ if (-not $SkipGenerate) {
         if (-not $completed) { throw '等待 Cocos Creator 正式构建超时' }
     } finally {
         Stop-ProcessTree -RootId $creatorProcess.Id
+        if ($SkipNative -and $cachedRelease) {
+            New-Item -ItemType Directory -Path (Split-Path -Parent $linkedRelease) -Force | Out-Null
+            Copy-Item -LiteralPath $cachedRelease -Destination $linkedRelease -Force
+        }
     }
 }
 
@@ -190,6 +203,7 @@ if ($LASTEXITCODE -ne 0) { throw '生产包裁剪失败' }
 if ($LASTEXITCODE -ne 0) { throw '生产包裁剪验证失败' }
 
 $env:LONGMARCH_COCOS_ENGINE = $cocosEngineRoot.Replace('\', '/')
+$env:LONGMARCH_BUILD_JDK = $JavaHome
 $env:LONGMARCH_VERSION_CODE = "$VersionCode"
 $env:LONGMARCH_VERSION_NAME = $VersionName
 & node (Join-Path $projectRoot 'tools\modernize-android-project.js')
@@ -326,6 +340,22 @@ if ($badging -notmatch "targetSdkVersion:'36'" -or
     $badging -notmatch "versionCode='$VersionCode'" -or
     $badging -notmatch "versionName='$([regex]::Escape($VersionName))'") {
     throw "APK 版本/API 验证失败：$badging"
+}
+# 检查合并后的成品，防止 Creator 重新生成模板后电视入口或免触摸声明丢失。
+foreach ($entry in @(
+    "launchable-activity: name='org.cocos2dx.javascript.AppActivity'",
+    "leanback-launchable-activity: name='org.cocos2dx.javascript.AppActivity'",
+    "uses-feature-not-required: name='android.hardware.touchscreen'",
+    "uses-feature-not-required: name='android.hardware.gamepad'",
+    "uses-feature-not-required: name='android.software.leanback'",
+    "uses-feature: name='android.hardware.screen.landscape'"
+)) {
+    if ($badging -notmatch "(?m)^\s*$([regex]::Escape($entry))") {
+        throw "手机或 Android TV 兼容性验证失败：缺少 $entry"
+    }
+}
+if ($badging -notmatch "(?m)^application: .*banner='[^']+'") {
+    throw 'Android TV 启动横幅缺失'
 }
 $permissions = (& (Join-Path $buildTools 'aapt.exe') dump permissions $apk.FullName) -join "`n"
 if ($permissions -match 'uses-permission') {

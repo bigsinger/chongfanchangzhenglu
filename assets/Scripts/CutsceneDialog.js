@@ -79,7 +79,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
             };
             e.prototype.start = function () {
                 var t = this, e = cc.view.getVisibleSize(), o = new cc.Node("skip_hint"), i = o.addComponent(cc.Label);
-                i.string = "点击屏幕跳过";
+                i.string = "点击或按 OK 跳过";
                 i.fontSize = 24;
                 i.lineHeight = 30;
                 i.horizontalAlign = cc.Label.HorizontalAlign.CENTER;
@@ -89,7 +89,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 o.color = cc.Color.WHITE;
                 o.opacity = 220;
                 o.zIndex = cc.macro.MAX_ZINDEX;
-                o.setPosition(e.width / 2 - 105, e.height / 2 - 48);
+                o.setPosition(e.width / 2 - 168, e.height / 2 - 55);
                 this.node.addChild(o);
                 this.skipHint = o;
                 this.node.on(cc.Node.EventType.TOUCH_END, this.skipAnimation, this);

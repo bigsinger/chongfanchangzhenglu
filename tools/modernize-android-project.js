@@ -15,8 +15,8 @@ if (!engineRootValue) {
   throw new Error('缺少 LONGMARCH_COCOS_ENGINE，请由构建入口传入 Creator 原生引擎目录。');
 }
 const engineRoot = path.resolve(engineRootValue);
-const versionCode = Number(process.env.LONGMARCH_VERSION_CODE || 2026072902);
-const versionName = process.env.LONGMARCH_VERSION_NAME || '1.2.0';
+const versionCode = Number(process.env.LONGMARCH_VERSION_CODE || 2026122001);
+const versionName = process.env.LONGMARCH_VERSION_NAME || '1.3.0';
 const packageName = 'com.game.longmarch.creator243';
 
 if (!Number.isInteger(versionCode) || versionCode < 1 || versionCode > 2100000000) {
@@ -193,66 +193,17 @@ write(
   appDelegate.replace(debuggerBlock, debuggerDisabled)
 );
 
-// Android 标准 Cocos2dxGLSurfaceView 只转发方向键，实体 A/D/W/S 不会到达
-// cc.systemEvent，因此在生成的 Activity 中映射为等价方向键。
-const appActivityFile = path.join(
-  androidProject,
-  'app',
-  'src',
-  'org',
-  'cocos2dx',
-  'javascript',
-  'AppActivity.java'
-);
-let appActivity = read(appActivityFile);
-const hardwareKeyMarker = 'LongMarch hardware key bridge';
-const hardwareKeyInstalled = appActivity.includes(hardwareKeyMarker) ||
-  /private static int mapMovementKey\(int keyCode\)/.test(appActivity);
-if (!hardwareKeyInstalled) {
-  if (!appActivity.includes('import android.view.KeyEvent;')) {
-    appActivity = appActivity.replace(
-      'import android.content.res.Configuration;',
-      'import android.content.res.Configuration;\nimport android.view.KeyEvent;'
-    );
-  }
-  const activityClass = 'public class AppActivity extends Cocos2dxActivity {';
-  if (!appActivity.includes(activityClass)) {
-    throw new Error(`无法定位 Android Activity：${appActivityFile}`);
-  }
-  appActivity = appActivity.replace(
-    activityClass,
-    `${activityClass}
-
-    // LongMarch hardware key bridge
-    // 实体键桥接：Cocos 原生只转发方向键，不直接转发 A/D/W/S。
-    private static int mapMovementKey(int keyCode) {
-        switch (keyCode) {
-            case KeyEvent.KEYCODE_A: return KeyEvent.KEYCODE_DPAD_LEFT;
-            case KeyEvent.KEYCODE_D: return KeyEvent.KEYCODE_DPAD_RIGHT;
-            case KeyEvent.KEYCODE_W: return KeyEvent.KEYCODE_DPAD_UP;
-            case KeyEvent.KEYCODE_S: return KeyEvent.KEYCODE_DPAD_DOWN;
-            default: return keyCode;
-        }
-    }
-
-    @Override
-    public boolean dispatchKeyEvent(KeyEvent event) {
-        int mapped = mapMovementKey(event.getKeyCode());
-        Cocos2dxGLSurfaceView surface = getGLSurfaceView();
-        if (mapped != event.getKeyCode() && surface != null) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                return surface.onKeyDown(mapped, event);
-            }
-            if (event.getAction() == KeyEvent.ACTION_UP) {
-                return surface.onKeyUp(mapped, event);
-            }
-        }
-        return super.dispatchKeyEvent(event);
-    }
-`
-  );
+// 每次从受校验的 Creator 模板派生 Activity，避免增量生成叠加旧版按键映射。
+const androidSources = path.join(root, 'native', 'android');
+const activityPath = path.join('app', 'src', 'org', 'cocos2dx', 'javascript');
+const activityTemplate = read(path.join(path.dirname(cocosAndroidMkTemplate), '..', activityPath, 'AppActivity.java'));
+const activityClass = 'public class AppActivity extends Cocos2dxActivity {';
+if (!activityTemplate.includes(activityClass)) throw new Error('无法识别 Creator Activity 模板');
+write(path.join(androidProject, activityPath, 'AppActivity.java'),
+  activityTemplate.replace(activityClass, 'public class AppActivity extends ControllerActivity {'));
+for (const source of ['ControllerActivity.java', 'ControllerDirection.java']) {
+  write(path.join(androidProject, activityPath, source), read(path.join(androidSources, source)));
 }
-write(appActivityFile, appActivity);
 
 write(path.join(androidProject, 'app', 'build.gradle'), `plugins {
     id "com.android.application"
@@ -324,7 +275,9 @@ android {
     signingConfigs {
         release {
             if (hasReleaseSigning) {
-                storeFile file(signingProps.getProperty("storeFile"))
+                // 示例配置使用相对路径，以外置配置文件为基准，绝对路径仍按原值使用。
+                def keyPath = new File(signingProps.getProperty("storeFile"))
+                storeFile keyPath.isAbsolute() ? keyPath : new File(file(signingFilePath).parentFile, keyPath.path)
                 storePassword signingProps.getProperty("storePassword")
                 keyAlias signingProps.getProperty("keyAlias")
                 keyPassword signingProps.getProperty("keyPassword")
@@ -428,14 +381,39 @@ dependencies {
 `);
 
 const appManifestFile = path.join(androidProject, 'app', 'AndroidManifest.xml');
-let appManifest = read(appManifestFile)
+const appManifest = read(path.join(path.dirname(cocosAndroidMkTemplate), '..', 'app', 'AndroidManifest.xml'))
   .replace(/\s+package="[^"]+"/, '')
   .replace(/\s+android:usesCleartextTraffic="true"/, '')
   .replace('android:allowBackup="true"', 'android:allowBackup="false"')
-  .replace(/android:screenOrientation="[^"]+"/, 'android:screenOrientation="landscape"')
+  .replace('<application', `<uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+
+    <application
+        android:banner="@drawable/tv_banner"
+        android:appCategory="game"
+        android:enableOnBackInvokedCallback="true"`)
+  .replace('orientation|keyboardHidden|screenSize', 'orientation|keyboard|keyboardHidden|navigation|screenSize')
+  .replace('</intent-filter>', `</intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>`)
+  .replace(/android:screenOrientation="[^"]+"/, 'android:banner="@drawable/tv_banner"\n            android:screenOrientation="landscape"')
   .replace('android:taskAffinity="" >', 'android:taskAffinity=""\n            android:exported="true" >')
   .replace(/\s*<uses-permission android:name="android\.permission\.(?:INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE)"\/>\s*/g, '\n');
 write(appManifestFile, appManifest);
+
+// 电视桌面使用游戏内的山河背景和原版题字。横幅打包时按 xhdpi 合成，
+// 避免设备按图层原尺寸拉伸标题或把超大纹理常驻在启动器。
+require('child_process').execFileSync(
+  path.join(process.env.LONGMARCH_BUILD_JDK || process.env.JAVA_HOME, 'bin', 'java.exe'),
+  ['-Djava.awt.headless=true', '-Dfile.encoding=UTF-8', path.join(androidSources, 'TvBanner.java'),
+    path.join(root, 'assets', 'resources', 'ui', 'loading'),
+    path.join(androidProject, 'res', 'drawable-xhdpi', 'tv_banner.png')],
+  { stdio: 'inherit' }
+);
 
 // 四档启动图标精确复用受控原版资源；放在 Creator 资源树之外可避免启动图在游戏包内重复。
 const launcherIconRoot = path.join(root, 'native', 'android');

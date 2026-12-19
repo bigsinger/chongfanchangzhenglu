@@ -168,6 +168,25 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     this.node_right.runAction(cc.moveTo(.3, cc.v2(n / 2, 0)));
                 }
             };
+            // 使用同一张路线图、同一份关卡与章节进度；预览只移动镜头，不写入进度。
+            e.prototype.focusLevel = function (index) {
+                var card = this.chapterMap[index + 1];
+                if (!card || !card.levelTarget || this.m_navigationPending) return null;
+                this.touchChapter = index + 1;
+                this.selectedTarget = card.levelTarget;
+                this.isNodeRight = !0;
+                this.updateRight();
+                var width = cc.view.getVisibleSize().width;
+                var scroll = this.scroll_chapter.getComponent(cc.ScrollView);
+                this.node_right.stopAllActions();
+                this.node_right.x = width / 2 - 550;
+                // 给右侧详情留出空间。标题卡片与滚动容器共享局部设计坐标。
+                scroll.stopAutoScroll();
+                var offset = Math.max(0, card.x - (width - 550) / 2);
+                scroll.scrollToOffset(cc.v2(Math.min(offset, scroll.getMaxScrollOffset().x), 0), 0);
+                this.scrollCall(scroll);
+                return card;
+            };
             e.prototype.updateRight = function () {
                 var t = this.selectedTarget, e = t && r.default.chapterUiConf[t.chapter];
                 if (t && e) {

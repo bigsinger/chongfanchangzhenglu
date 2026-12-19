@@ -55,6 +55,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                  return e;
              }
             e.prototype.onLoad = function () {
+                require("./ControllerInput").bind(this, "loading");
                 displayAdapter.default.apply(this.node, {
                     referenceWidth: 1650,
                     coverNodes: [this.cg && this.cg.node]

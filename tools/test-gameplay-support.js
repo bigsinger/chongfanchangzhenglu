@@ -126,6 +126,23 @@ function objectiveNode(name, x, trigger, limit, param, events) {
   };
 }
 
+// 按实际碰撞对象给 OK 提示：水桶提示不能残留到门口，更不能沿用隐藏标签。
+const goods = Object.fromEntries(require('../assets/resources/config/goodsConf.json').map(g => [g.nameid, g]));
+const waterRoom = { mapName: 'scenes_d1_2', hero_ts: {} };
+objective.init(waterRoom, null, goods);
+const bucket = interactiveNode('空桶', 0, 0, 6, [{ key: 5, trigger: 6, param: 'prop20' }]);
+const door = interactiveNode('进图1门', 0, 0, 10, [{ key: 1, trigger: 10 }]);
+for (const node of [bucket, door]) {
+  const item = node.getComponent('InteractiveObject');
+  item.getConf = () => item.itemConf;
+}
+assert.strictEqual(objective.contactAction(waterRoom, bucket), '拾取【空桶】');
+waterRoom.hero_ts.goods = goods.prop20;
+assert.strictEqual(objective.contactAction(waterRoom, door), '进入【村庄主路】');
+door.activeInHierarchy = false;
+assert.strictEqual(objective.contactAction(waterRoom, door), '');
+assert.strictEqual(objective.contactAction(waterRoom, null), '');
+
 const shovelObjective = objective.describe({
   mapName: 'scenes_d1_1',
   hero: { x: 0, y: 0 },

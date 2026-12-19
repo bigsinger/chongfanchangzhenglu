@@ -219,8 +219,9 @@ if ($LASTEXITCODE -ne 0) {
 Assert-File -Path (Join-Path $androidProject 'gradlew.bat') -Description 'Generated Gradle wrapper'
 
 $env:LONGMARCH_COCOS_ENGINE = $cocosEngineRoot.Replace('\', '/')
-$env:LONGMARCH_VERSION_CODE = '2026072902'
-$env:LONGMARCH_VERSION_NAME = '1.2.0'
+$env:LONGMARCH_BUILD_JDK = $JavaHome
+$env:LONGMARCH_VERSION_CODE = '2026122001'
+$env:LONGMARCH_VERSION_NAME = '1.3.0'
 & node (Join-Path $projectRoot 'tools\modernize-android-project.js')
 if ($LASTEXITCODE -ne 0) {
     throw 'Android modernization failed.'

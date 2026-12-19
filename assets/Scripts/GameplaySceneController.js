@@ -152,6 +152,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 return e;
             }
             e.prototype.onLoad = function () {
+                require("./ControllerInput").bind(this, "game");
                 displayAdapter.default.apply(this.node, {
                     referenceWidth: 1334
                 });
@@ -255,6 +256,8 @@ var i, n = this && this.__extends || (i = function (t, e) {
             e.prototype.recursionNode = function (t, e) {
                 for (var o = 0, i = t.children; o < i.length; o++) {
                     var n = i[o], a = n.getComponent("DragonBonesAnimationManager"), s = n.getComponent("SpineAnimationManager"), r = n.getComponent("InteractiveObject"), c = n.getComponent("EnemyController"), l = cc.director.getScheduler();
+                    var timing = n.getComponent(timingEvent.default);
+                    if (timing) e ? l.pauseTarget(timing) : l.resumeTarget(timing);
                     if (e) {
                         n.pauseAllActions();
                         a && a.stopAction();
@@ -465,6 +468,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 for (var r = 0; r < s.length; r++) this.stopNodeRuntime(s[r]);
             };
             e.prototype.cleanGame = function () {
+                this.cancelPadInput();
                 this.unschedule(this.upGame);
                 this.m_gameReady = !1;
                 this.m_progressSavePending = !1;
@@ -667,6 +671,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     this.isCheck = t;
                     console.log("------------- 设置阻断 ", this.isCheck);
                     if (this.isCheck) {
+                        this.cancelPadInput();
                         this.operateDir = 0;
                         this.hero_ts && this.hero_ts.stopMove();
                     } else this.keyDirection && this.dirCall(this.keyDirection);
@@ -790,7 +795,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     y: this.hero.y
                 }, this.hero_ts.walkingMode);
                 this.m_gameReady = !0;
-                w.default.init(this, u.default);
+                w.default.init(this, u.default, c.default.goodsConf);
                 this.btnShield = null != this.initCameraData && "" != this.initCameraData.time ? 60 * this.initCameraData.time : 90;
                 this.schedule(this.upGame, 0);
                 this.gameOperate = !1;
@@ -923,6 +928,106 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     return;
                 }
                 t.keyCode == cc.macro.KEY.t && this.endBack();
+            };
+            // 方向输入只在可玩的当前地图有效，短按至少走一个可见的小步。
+            // 用游戏帧而非系统长按重复：遥控器可能在两帧之间发完按下和抬起。
+            e.prototype.stopPadMotion = function () {
+                if (!this.padDirection) return;
+                var direction = this.padDirection;
+                this.padDirection = 0;
+                this.padReleased = false;
+                this.keyDirection = 0;
+                if (this.m_gameReady && !this.isCheck && this.hero_ts && cc.isValid(this.hero, true)) {
+                    this.dirEndCall(direction);
+                }
+            };
+            e.prototype.cancelPadInput = function () {
+                this.stopPadMotion();
+                if (this.padItem && this.isToucheLong === 1 && this.m_gameReady) this.setThrowEnd();
+                this.padItem = null;
+            };
+            e.prototype.padTiming = function () {
+                var item = u.default.cItem;
+                var clock = item && cc.isValid(item, true) && item.getComponent(timingEvent.default);
+                return !!(clock && clock.isTiming);
+            };
+            e.prototype.padItemAction = function (action) {
+                var goods = this.hero_ts.goods;
+                if (goods !== this.padItem || action === "back" || action === "pause") {
+                    this.cancelPadInput();
+                    return;
+                }
+                // 放下大件及投掷都分两步操作，不要求边按键边拖动。
+                if (Number(goods.isthrow) === 3) {
+                    if (action === "ok") {
+                        this.padItem = null;
+                        this.gameOperate = true;
+                        this.instatThrow();
+                    }
+                    return;
+                }
+                if (action === "ok") {
+                    var scene = this;
+                    this.padItem = null;
+                    this.isToucheLong = 2;
+                    this.hero_ts.setState(c.default.HERO_TOUZI2, function () { scene.setThrow(); });
+                    return;
+                }
+                var dx = action === "right" ? 500 : action === "left" ? -500 : 0;
+                var dy = action === "up" ? 500 : action === "down" ? -500 : 0;
+                this.m_forceX = Math.max(this.m_MiniX, Math.min(this.m_MaxX, this.m_forceX + dx));
+                this.m_forceY = Math.max(this.m_MiniY, Math.min(this.m_MaxY, this.m_forceY + dy));
+                this.updateLine();
+            };
+            e.prototype.padAction = function (action, pressed) {
+                if (!this.m_gameReady || !this.hero_ts || !cc.isValid(this.hero, true) || this.m_chapterTransitionPending) return;
+                var dir = { left: this.DIR_LEFT, right: this.DIR_RIGHT, up: this.DIR_UP, down: this.DIR_DOWN }[action];
+                if (!pressed) {
+                    if (dir && this.padDirection === dir) {
+                        if (this.padStepFrames > 0) this.padReleased = true;
+                        else this.stopPadMotion();
+                    }
+                    return;
+                }
+                this.m_isTimeTouch = 0;
+                this.stopPadMotion();
+                if (this.padItem) return this.padItemAction(action);
+                if (this.isToucheLong) return;
+                if (action === "back" || action === "pause") {
+                    if (!this.isCheck || this.padTiming()) this.passBack();
+                    return;
+                }
+                if (action === "ok") {
+                    // 复用当前碰撞栈与原始事件；烤制锁住走路时仍允许再次确认。
+                    if (this.padTiming() || this.btn_user.activeInHierarchy) this.startBack();
+                    else if (this.btn_climb.activeInHierarchy) this.startClimbBack();
+                    return;
+                }
+                if (this.isCheck) return;
+                var ladder = this.hero_ts.ladderState;
+                if (action === "hint" || action === "up" && !ladder) {
+                    if (this.btn_climb.activeInHierarchy && action === "up") this.startClimbBack();
+                    else this.tipsBack();
+                    return;
+                }
+                if (action === "item" || action === "down" && !ladder) {
+                    var goods = this.hero_ts.goods;
+                    if (!goods || ladder || this.btnShield > 0) return;
+                    if (Number(goods.isthrow) === 3) {
+                        this.hero_ts.stopMove();
+                        this.padItem = goods;
+                    } else if (Number(goods.isthrow) === 1) {
+                        this.throwBack();
+                        if (this.isToucheLong === 1) this.padItem = goods;
+                    }
+                    return;
+                }
+                if (!dir || ladder && (dir === this.DIR_LEFT || dir === this.DIR_RIGHT)) return;
+                this.padDirection = dir;
+                this.padStepFrames = 8;
+                this.padReleased = false;
+                this.keyDirection = dir;
+                this.dirCall(dir);
             };
             e.prototype.initControl = function () {
                 cc.systemEvent.on(cc.SystemEvent.EventType.KEY_DOWN, this.onKeyDown, this);
@@ -1189,6 +1294,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 }
             };
             e.prototype.resetActiveInput = function () {
+                this.cancelPadInput();
                 var t = this.operateDir;
                 this.keyDirections = {};
                 this.keyDirection = 0;
@@ -1226,6 +1332,9 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 u.default.selectClosestItem();
             };
             e.prototype.upGame = function () {
+                if (this.padDirection && this.padStepFrames > 0 && --this.padStepFrames === 0 && this.padReleased) {
+                    this.stopPadMotion();
+                }
                 this.m_isTimeTouch++;
                 36e3 == this.m_isTimeTouch && this.passBack();
                 this.btnShield > 0 && this.btnShield--;
@@ -1621,11 +1730,11 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 if (d.default.hasOpenPopup && d.default.hasOpenPopup()) return;
                 if (!(this.isCheck || this.btnShield > 0)) {
                     this.btnShield = 25;
-                    if (this.m_guideNode.x < 1e4) {
+                    if (this.m_guideNode && this.m_guideNode.x < 1e4) {
                         this.btn_climb.active = !1;
                         this.m_guideNode.x = 1e4;
                     }
-                    u.default.analysisEvent(this.specialMode);
+                    u.default.analysisEvent(this.specialMode || c.default.OP_CLIMB);
                 }
             };
             e.prototype.createExplodeBox = function (t, e) {
