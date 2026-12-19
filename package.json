@@ -9,7 +9,7 @@
     "check:requires": "node tools/verify-script-requires.js",
     "check:config": "node tools/validate-game-config.js --warning-baseline=tests/baselines/game-config-warnings.json",
     "check:content": "node tools/verify-published-content.js && node tools/verify-android-branding.js",
-    "check:contracts": "node tools/verify-gameplay-contracts.js && node tools/test-gameplay-support.js && node tools/test-controller-input.js",
+    "check:contracts": "node tools/verify-gameplay-contracts.js && node tools/test-gameplay-support.js && node tools/test-controller-input.js && node tests/manual/android-game/controller-replay.js",
     "check:naming": "node tools/apply-readable-names.js --verify",
     "check:textures": "node tools/verify-texture-budget.js && node tools/verify-spine-atlas-integrity.js",
     "test": "npm run check:syntax && npm run check:comments && npm run check:requires && npm run check:config && npm run check:content && npm run check:contracts && npm run check:naming && npm run check:textures"
