@@ -33,6 +33,45 @@
    }
    ```
 
+## 安装兼容性（含错误码 -113）
+
+电视使用 `tools/build-android-release.ps1` 的 `-TvCompatible` 参数，仍使用同一份外部签名配置。
+默认构建保持 ARM64 精简版。两者输出文件名不同，电视兼容版以 `-tv-release.apk` 结尾。
+首次构建电视版不要跳过原生编译。若使用缓存，必须包含同一套引擎源码的两种 Release 链接产物。
+
+1. 设备以 `ro.product.cpu.abilist` 为准，不按 SoC 名称猜测 Android 用户空间位数。
+   `-113` 对应 `INSTALL_FAILED_NO_MATCHING_ABIS`，应检查设备与 APK 支持的架构是否有交集，
+   不应先卸载、清档或更换签名。系统还需满足 Android 5.0（API 21）及以上。
+2. 对 APK 运行 `aapt dump badging`，确认 `native-code` 同时列出 `armeabi-v7a` 与
+   `arm64-v8a`。发布脚本还检查 APK 与 AAB 内相应引擎库的 ELF 类型，不能靠改目录名模拟支持。
+3. 在同时支持两种 ARM 架构的专用测试机上分别执行下列安装。每次安装后，先核对
+   `primaryCpuAbi`，再从电视入口启动，查看是否到达主菜单。重新测试前先正常退出游戏。
+   仅返回 `Success` 不算通过，某些模拟器强制指定不存在的 ABI 也可能返回成功。
+
+   ```powershell
+   $tvApk = (Get-Item 'dist/chongfanchangzhenglu-1.3.0-2026122002-tv-release.apk').FullName
+   adb -s $serial install --no-streaming -r --abi armeabi-v7a $tvApk
+   adb -s $serial shell dumpsys package $game | Select-String 'primaryCpuAbi|versionCode'
+   # 先完成 32 位启动、遥控器测试并退出，再检查 64 位。
+   adb -s $serial install --no-streaming -r --abi arm64-v8a $tvApk
+   adb -s $serial shell dumpsys package $game | Select-String 'primaryCpuAbi|versionCode'
+   ```
+
+4. 在目标电视上直接安装兼容版，不指定 ABI；从电视桌面再次验证。若仍失败，记录系统版本、
+   设备 ABI 列表、安装的文件名与完整错误，区分签名冲突、版本降级和 ABI 不匹配。
+
+### 1.3.0（2026122002）电视兼容包安装记录
+
+雷电 Android 9 模拟器，ADB 覆盖安装，未清数据。用同一份 APK 分别指定架构：
+
+| 指定架构 | 安装结果及系统选择 | 解包后的引擎库 |
+| --- | --- | --- |
+| 32 位 ARM | Success，`primaryCpuAbi=armeabi-v7a` | `lib/arm/libcocos2djs.so`，23,082,564 字节 |
+| 64 位 ARM | Success，`primaryCpuAbi=arm64-v8a` | `lib/arm64/libcocos2djs.so`，29,335,624 字节 |
+
+两次库大小均与压缩包中的对应条目一致。系统能查询到电视启动入口。最终包的输入脚本回放通过。
+这里记录的是模拟器安装验证，不等同于 32 位游戏启动、实体电视验证或完整通关。
+
 ## 仅用遥控器
 
 方向上、下、左、右的键码依次为 19、20、21、22，OK 为 23（也测 Enter 66），返回为 4。
@@ -70,7 +109,7 @@
 ```powershell
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$package = Get-Item 'dist/chongfanchangzhenglu-1.3.0-2026122001-release.apk'
+$package = Get-Item 'dist/chongfanchangzhenglu-1.3.0-2026122002-tv-release.apk'
 $archive = [IO.Compression.ZipFile]::OpenRead($package.FullName)
 try {
     $mainScript = $archive.Entries | Where-Object { $_.FullName -like 'assets/assets/main/index*.js' }
