@@ -2,7 +2,7 @@
 
 /**
  * 模块职责：收敛 Creator 生成的 Android 工程、权限、依赖和 ABI。
- * 关键约束：所有修改必须离线可复现，并保持 arm64、横屏和原版品牌资源门禁。
+ * 关键约束：默认单 arm64，电视兼容版另含 armv7；两者共用横屏和原版品牌资源门禁。
  */
 
 const fs = require('fs');
@@ -15,7 +15,8 @@ if (!engineRootValue) {
   throw new Error('缺少 LONGMARCH_COCOS_ENGINE，请由构建入口传入 Creator 原生引擎目录。');
 }
 const engineRoot = path.resolve(engineRootValue);
-const versionCode = Number(process.env.LONGMARCH_VERSION_CODE || 2026122001);
+const versionCode = Number(process.env.LONGMARCH_VERSION_CODE || 2026122002);
+const abis = process.argv.includes('--tv-compatible') ? ['arm64-v8a', 'armeabi-v7a'] : ['arm64-v8a'];
 const versionName = process.env.LONGMARCH_VERSION_NAME || '1.3.0';
 const packageName = 'com.game.longmarch.creator243';
 
@@ -150,7 +151,7 @@ PROP_COMPILE_SDK_VERSION=36
 PROP_MIN_SDK_VERSION=21
 PROP_TARGET_SDK_VERSION=36
 PROP_BUILD_TOOLS_VERSION=35.0.0
-PROP_APP_ABI=arm64-v8a
+PROP_APP_ABI=${abis.join(':')}
 android.injected.testOnly=false
 `);
 
@@ -260,6 +261,9 @@ android {
         targetSdk 36
         versionCode ${versionCode}
         versionName "${versionName}"
+        ndk {
+            abiFilters ${abis.map(abi => `"${abi}"`).join(', ')}
+        }
     }
 
     sourceSets {
@@ -434,4 +438,4 @@ let libManifest = read(libManifestFile)
   .replace(/\s*<uses-permission android:name="android\.permission\.(?:INTERNET|ACCESS_NETWORK_STATE|ACCESS_WIFI_STATE)"\/>\s*/g, '\n');
 write(libManifestFile, libManifest);
 
-console.log(`Android 正式工程：AGP 8.9.2 / Gradle 8.11.1 / API 36 / arm64-v8a / 原版图标 / ${versionName} (${versionCode})`);
+console.log(`Android 正式工程：AGP 8.9.2 / Gradle 8.11.1 / API 36 / ${abis.join(', ')} / 原版图标 / ${versionName} (${versionCode})`);

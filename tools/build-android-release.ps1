@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-生成经过签名与完整门禁的 Android arm64 正式发布包。
+生成 Android 正式发布包。默认仅 arm64，指定 -TvCompatible 时另出 ARM 双架构电视包。
 
 .DESCRIPTION
 正式流程要求可追溯源码、外置签名配置和固定兼容工具版本；生成后校验 ABI、权限、
@@ -16,11 +16,12 @@ param(
     [Parameter(Mandatory)]
     [string]$SigningProperties,
     [ValidateRange(1, 2100000000)]
-    [int]$VersionCode = 2026122001,
+    [int]$VersionCode = 2026122002,
     [ValidatePattern('^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$')]
     [string]$VersionName = '1.3.0',
     [ValidatePattern('^[A-Z]$')]
     [string]$DriveLetter = 'S',
+    [switch]$TvCompatible,
     [switch]$SkipGenerate,
     [switch]$SkipNative,
     [switch]$AllowDirtySource
@@ -28,6 +29,29 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'resolve-toolchain.ps1')
+
+# 仅检查压缩包目录名无法识别空库、错放架构或缺少引擎的包。
+# 读取 ELF 的类别、字节序、文件类型和机器码；不解压完整原生库。
+function Assert-EngineLibraries {
+    param($Archive, [string]$Prefix, [string[]]$Abis)
+    $found = @($Archive.Entries | Where-Object { $_.FullName -like "$Prefix*/*.so" } |
+        ForEach-Object { $_.FullName.Substring($Prefix.Length).Split('/')[0] } | Sort-Object -Unique)
+    if (Compare-Object $Abis $found) { throw "ABI 验证失败：$($found -join ', ')" }
+    foreach ($abi in $Abis) {
+        $entry = $Archive.GetEntry("$Prefix$abi/libcocos2djs.so")
+        if (-not $entry) { throw "缺少 $abi 引擎库" }
+        $reader = [IO.BinaryReader]::new($entry.Open())
+        try { $header = $reader.ReadBytes(20) } finally { $reader.Dispose() }
+        $elfClass, $machine = if ($abi -eq 'arm64-v8a') { 2, 183 } else { 1, 40 }
+        if ($header.Length -ne 20 -or [BitConverter]::ToUInt32($header, 0) -ne 0x464c457f -or
+            $header[4] -ne $elfClass -or $header[5] -ne 1 -or
+            [BitConverter]::ToUInt16($header, 16) -ne 3 -or
+            [BitConverter]::ToUInt16($header, 18) -ne $machine) {
+            throw "引擎库与 $abi 不匹配：$($entry.FullName)"
+        }
+    }
+    return $found
+}
 
 function Assert-File {
     param([string]$Path, [string]$Description)
@@ -70,6 +94,13 @@ $runtimeSource = Join-Path $buildRoot 'frameworks\runtime-src'
 $androidProject = Join-Path $runtimeSource 'proj.android-studio'
 $packageName = 'com.game.longmarch.creator243'
 $expectedAbis = @('arm64-v8a')
+$variantSuffix = ''
+$generatorOptions = @()
+if ($TvCompatible) {
+    $expectedAbis += 'armeabi-v7a'
+    $variantSuffix = '-tv'
+    $generatorOptions += '--tv-compatible'
+}
 $toolchain = Resolve-LongMarchToolchain `
     -CreatorPath $CreatorPath `
     -JavaHome $JavaHome `
@@ -120,6 +151,7 @@ if ($LASTEXITCODE -ne 0) { throw '资源 UUID 验证失败' }
 & npm test
 if ($LASTEXITCODE -ne 0) { throw '自动质量门禁失败' }
 
+$savedLibraries = @()
 if (-not $SkipGenerate) {
     # Debug/Release 的现代化步骤会修改生成工程；正式全量构建必须从 Creator 原始模板
     # 开始，避免在上一次已修补工程上重复注入 Java 或 Gradle 片段。
@@ -139,11 +171,14 @@ if (-not $SkipGenerate) {
         if ($SkipNative) {
             # Creator 须从空路径生成模板；只缓存上一次构建的 Release 链接产物，
             # 不把调试库、其他 ABI 或上次修改过的 Activity 带入新工程。
-            $linkedRelease = Join-Path $resolvedGeneratedBuild 'native-release\obj\local\arm64-v8a\libcocos2djs.so'
-            $cachedRelease = Join-Path $projectRoot 'build\arm64-release-cache\libcocos2djs.so'
-            Assert-File -Path $linkedRelease -Description 'arm64 Release 原生库'
-            New-Item -ItemType Directory -Path (Split-Path -Parent $cachedRelease) -Force | Out-Null
-            Copy-Item -LiteralPath $linkedRelease -Destination $cachedRelease -Force
+            foreach ($abi in $expectedAbis) {
+                $linkedRelease = Join-Path $resolvedGeneratedBuild "native-release\obj\local\$abi\libcocos2djs.so"
+                $cachedRelease = Join-Path $projectRoot "build\release-cache\$abi\libcocos2djs.so"
+                Assert-File -Path $linkedRelease -Description "$abi Release 原生库"
+                New-Item -ItemType Directory -Path (Split-Path -Parent $cachedRelease) -Force | Out-Null
+                Copy-Item -LiteralPath $linkedRelease -Destination $cachedRelease -Force
+                $savedLibraries += @{ From = $cachedRelease; To = $linkedRelease }
+            }
         }
         Remove-Item -LiteralPath $resolvedGeneratedBuild -Recurse -Force
     }
@@ -190,9 +225,9 @@ if (-not $SkipGenerate) {
         if (-not $completed) { throw '等待 Cocos Creator 正式构建超时' }
     } finally {
         Stop-ProcessTree -RootId $creatorProcess.Id
-        if ($SkipNative -and $cachedRelease) {
-            New-Item -ItemType Directory -Path (Split-Path -Parent $linkedRelease) -Force | Out-Null
-            Copy-Item -LiteralPath $cachedRelease -Destination $linkedRelease -Force
+        foreach ($library in $savedLibraries) {
+            New-Item -ItemType Directory -Path (Split-Path -Parent $library.To) -Force | Out-Null
+            Copy-Item -LiteralPath $library.From -Destination $library.To -Force
         }
     }
 }
@@ -206,7 +241,7 @@ $env:LONGMARCH_COCOS_ENGINE = $cocosEngineRoot.Replace('\', '/')
 $env:LONGMARCH_BUILD_JDK = $JavaHome
 $env:LONGMARCH_VERSION_CODE = "$VersionCode"
 $env:LONGMARCH_VERSION_NAME = $VersionName
-& node (Join-Path $projectRoot 'tools\modernize-android-project.js')
+& node (Join-Path $projectRoot 'tools\modernize-android-project.js') @generatorOptions
 if ($LASTEXITCODE -ne 0) { throw 'Android 现代化迁移失败' }
 & node (Join-Path $projectRoot 'tools\verify-android-branding.js') `
     "--generated-root=$(Join-Path $androidProject 'res')"
@@ -219,26 +254,13 @@ Set-Utf8Text -Path $localProperties -Text (
 
 $nativeRoot = Join-Path $buildRoot 'native-release'
 $nativeObjectRoot = Join-Path $nativeRoot 'obj'
-$nativeLibraryRoot = Join-Path $nativeRoot 'lib'
-$nativeRootPrefix = [System.IO.Path]::GetFullPath($nativeRoot).TrimEnd('\') + '\'
-foreach ($staleAbiDirectory in @(
-    (Join-Path $nativeObjectRoot 'local\armeabi-v7a'),
-    (Join-Path $nativeLibraryRoot 'armeabi-v7a')
-)) {
-    $resolvedStaleAbiDirectory = [System.IO.Path]::GetFullPath($staleAbiDirectory)
-    if (-not $resolvedStaleAbiDirectory.StartsWith($nativeRootPrefix, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "拒绝清理构建目录之外的旧 ABI：$resolvedStaleAbiDirectory"
-    }
-    if (Test-Path -LiteralPath $resolvedStaleAbiDirectory) {
-        Remove-Item -LiteralPath $resolvedStaleAbiDirectory -Recurse -Force
-    }
-}
+# 两种发行包独立收集原生库。切回单架构时不会混入或清掉电视版的库。
+$nativeLibraryRoot = Join-Path $nativeRoot "lib$variantSuffix"
 $modulePath = @($cocosEngineRoot, "$cocosEngineRoot/cocos", "$cocosEngineRoot/external") -join ';'
 $nativeArguments = @(
     'NDK_PROJECT_PATH=null',
     ('APP_BUILD_SCRIPT=' + (Join-Path $androidProject 'app\jni\Android.mk').Replace('\', '/')),
     ('NDK_APPLICATION_MK=' + (Join-Path $androidProject 'app\jni\Application.mk').Replace('\', '/')),
-    'APP_ABI=arm64-v8a',
     'APP_PLATFORM=android-21',
     ('NDK_OUT=' + $nativeObjectRoot.Replace('\', '/')),
     ('NDK_LIBS_OUT=' + $nativeLibraryRoot.Replace('\', '/')),
@@ -248,13 +270,18 @@ $nativeArguments = @(
 )
 $ndkBuild = Join-Path $NdkPath 'ndk-build.cmd'
 if (-not $SkipNative) {
-    & $ndkBuild @nativeArguments clean
-    if ($LASTEXITCODE -ne 0) { throw "NDK 正式清理失败：$LASTEXITCODE" }
     $nativeJobs = [Math]::Max(2, [Math]::Floor([Environment]::ProcessorCount / 2))
-    & $ndkBuild @nativeArguments "-j$nativeJobs" cocos2djs
-    if ($LASTEXITCODE -ne 0) { throw "NDK arm64 正式构建失败：$LASTEXITCODE" }
+    # Windows 的 ndk-build.cmd 对含空格参数处理不可靠，按架构逐个编译。
+    foreach ($abi in $expectedAbis) {
+        & $ndkBuild @nativeArguments "APP_ABI=$abi" clean
+        if ($LASTEXITCODE -ne 0) { throw "NDK $abi 正式清理失败：$LASTEXITCODE" }
+    }
+    foreach ($abi in $expectedAbis) {
+        & $ndkBuild @nativeArguments "APP_ABI=$abi" "-j$nativeJobs" cocos2djs
+        if ($LASTEXITCODE -ne 0) { throw "NDK $abi 正式构建失败：$LASTEXITCODE" }
+    }
 } else {
-    Write-Host '复用已验证的 arm64 release 原生库'
+    Write-Host "复用 Release 原生库：$($expectedAbis -join ', ')"
 }
 foreach ($abi in $expectedAbis) {
     $linkedLibrary = Join-Path $nativeObjectRoot "local\$abi\libcocos2djs.so"
@@ -365,10 +392,7 @@ if ($permissions -match 'uses-permission') {
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [IO.Compression.ZipFile]::OpenRead($apk.FullName)
 try {
-    $actualAbis = @($archive.Entries |
-        Where-Object { $_.FullName -like 'lib/*/*.so' } |
-        ForEach-Object { ($_.FullName -split '/')[1] } |
-        Sort-Object -Unique)
+    $actualAbis = @(Assert-EngineLibraries $archive 'lib/' $expectedAbis)
     $forbiddenRuntime = @('org/cocos2dx/okhttp', 'okhttp3/', 'okio/')
     $offlineStubFound = $false
     foreach ($dex in $archive.Entries | Where-Object { $_.FullName -like 'classes*.dex' }) {
@@ -396,21 +420,25 @@ try {
 } finally {
     $archive.Dispose()
 }
-if (Compare-Object $expectedAbis $actualAbis) {
-    throw "ABI 验证失败：$($actualAbis -join ', ')"
+$bundleArchive = [IO.Compression.ZipFile]::OpenRead($aab.FullName)
+try {
+    Assert-EngineLibraries $bundleArchive 'base/lib/' $expectedAbis | Out-Null
+} finally {
+    $bundleArchive.Dispose()
 }
 
 $dist = Join-Path $projectRoot 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
-$distApk = Join-Path $dist "chongfanchangzhenglu-$VersionName-$VersionCode-release.apk"
-$distAab = Join-Path $dist "chongfanchangzhenglu-$VersionName-$VersionCode-release.aab"
+$artifactName = "chongfanchangzhenglu-$VersionName-$VersionCode$variantSuffix"
+$distApk = Join-Path $dist "$artifactName-release.apk"
+$distAab = Join-Path $dist "$artifactName-release.aab"
 Copy-Item $apk.FullName $distApk -Force
 Copy-Item $aab.FullName $distAab -Force
 
 $generatedBundle = Get-ChildItem (Join-Path $buildRoot 'assets\main') -Filter 'index*.js' -File |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
 Assert-File -Path $generatedBundle.FullName -Description 'Cocos 主代码包'
-$buildManifestPath = Join-Path $dist "chongfanchangzhenglu-$VersionName-$VersionCode-build-manifest.json"
+$buildManifestPath = Join-Path $dist "$artifactName-build-manifest.json"
 $buildManifest = [ordered]@{
     schemaVersion = 1
     builtAt = (Get-Date).ToUniversalTime().ToString('o')
