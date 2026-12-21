@@ -15,7 +15,7 @@ if (!engineRootValue) {
   throw new Error('缺少 LONGMARCH_COCOS_ENGINE，请由构建入口传入 Creator 原生引擎目录。');
 }
 const engineRoot = path.resolve(engineRootValue);
-const versionCode = Number(process.env.LONGMARCH_VERSION_CODE || 2026122102);
+const versionCode = Number(process.env.LONGMARCH_VERSION_CODE || 2026122103);
 const abis = process.argv.includes('--tv-compatible') ? ['arm64-v8a', 'armeabi-v7a'] : ['arm64-v8a'];
 const versionName = process.env.LONGMARCH_VERSION_NAME || '1.3.1';
 const packageName = 'com.game.longmarch.creator243';

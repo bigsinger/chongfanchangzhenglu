@@ -249,6 +249,23 @@ assert.equal(called.shift(), '13|15:29');
 events.outStack(fireNode);
 key('ok');
 assert.equal(called.length, 0);
+// 第二章长梯的两个入口都在中心 300 以外，必须有实际接触才能从入口上下。
+const ladderConf = JSON.parse(maps.find(row => row.name === 'scenes_d2_2').content)
+  .confArr.find(row => row.name === '楼梯2');
+const ladder = Object.assign(new Item(), { itemConf: ladderConf, eventArr: ladderConf.eventTrigger,
+  m_collider: { size: ladderConf.box, offset: { x: 0, y: 0 } } });
+const ladderNode = ladder.node = { x: ladderConf.x, y: ladderConf.y, activeInHierarchy: true,
+  getComponent: type => type === 'InteractiveObject' ? ladder : null };
+player.node.x = ladderNode.x;
+for (const y of [ladder.getColliderBottom() - 12, ladder.getColliderTop()]) {
+  player.node.y = y;
+  key('ok');
+  assert.equal(called.length, 0);
+  events.addStack(ladderNode);
+  key('ok');
+  assert.equal(called.shift(), '7|1:8');
+  events.outStack(ladderNode);
+}
 const timed = { getComponent: () => ({ isTiming: true }) };
 events.cItem = timed;
 events.analysisEvent = op => called.push(op);

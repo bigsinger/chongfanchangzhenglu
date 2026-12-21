@@ -66,6 +66,16 @@ function selectClosestOperation(options) {
         var candidatePriority = operationPriority(component, options.heldGoods);
         var deltaX = Math.abs(node.x - hero.x);
         var deltaY = Math.abs(node.y - hero.y);
+        // 事件 8 为上下梯。只对已碰到的长梯按梯口测量纵向距离，
+        // 不扩大横向范围，也不让其他道具隔层触发。
+        if (deltaY > maxDeltaY && Number.isFinite(maxDeltaY) && component.m_collider &&
+            component.m_collider.size.height > 2 * maxDeltaY) {
+            var event = unfinishedEvent(component);
+            if (event && Number(event.key) === 8) {
+                deltaY = Math.min(Math.abs(component.getColliderTop() - hero.y),
+                    Math.abs(component.getColliderBottom() - hero.y));
+            }
+        }
         // 原作仅保留两轴都在 300 设计单位内的碰撞候选；提供轴向限制时优先该接触模型，
         // 径向范围只供非玩法的独立调用者使用。
         var isReachable = Number.isFinite(maxDeltaX) && Number.isFinite(maxDeltaY) ?
