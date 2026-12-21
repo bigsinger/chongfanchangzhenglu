@@ -230,6 +230,25 @@ events.addStack(far);
 key('ok');
 assert.equal(events.itemStack.length, 0);
 assert.equal(called.length, 0);
+// 火堆边缘已经有物理接触，OK 尚不可用；等 12 帧后继续靠近不再产生 beginContact。
+const fireConf = JSON.parse(maps.find(row => row.name === 'scenes_d1_1').content)
+  .confArr.find(row => row.name === '火堆');
+const fire = Object.assign(new Item(), { itemConf: fireConf, eventArr: fireConf.eventTrigger,
+  m_collider: { size: fireConf.box, offset: { x: 0, y: 0 } } });
+player.m_collider = { radius: 58, offset: { x: 0, y: 58 } };
+const fireNode = { x: player.node.x + 330, y: 80, activeInHierarchy: true,
+  getComponent: type => type === 'InteractiveObject' ? fire : null };
+events.addStack(fireNode);
+field.revalidateInteractionStack();
+key('ok');
+assert.equal(called.length, 0);
+assert.equal(events.itemStack.length, 1);
+player.node.x += 60;
+key('ok');
+assert.equal(called.shift(), '13|15:29');
+events.outStack(fireNode);
+key('ok');
+assert.equal(called.length, 0);
 const timed = { getComponent: () => ({ isTiming: true }) };
 events.cItem = timed;
 events.analysisEvent = op => called.push(op);

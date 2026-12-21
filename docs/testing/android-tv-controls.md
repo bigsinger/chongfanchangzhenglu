@@ -49,7 +49,7 @@
    仅返回 `Success` 不算通过，某些模拟器强制指定不存在的 ABI 也可能返回成功。
 
    ```powershell
-   $tvApk = (Get-Item 'dist/chongfanchangzhenglu-1.3.1-2026122101-tv-release.apk').FullName
+   $tvApk = (Get-Item 'dist/chongfanchangzhenglu-1.3.1-2026122102-tv-release.apk').FullName
    adb -s $serial install --no-streaming -r --abi armeabi-v7a $tvApk
    adb -s $serial shell dumpsys package $game | Select-String 'primaryCpuAbi|versionCode'
    # 先完成 32 位启动、遥控器测试并退出，再检查 64 位。
@@ -80,7 +80,8 @@
 
 站在任务物品旁等它解锁，不离开接触区直接按 OK；刚进图时也要能确认。对照触屏防连点、
 剧情锁、计时中的二次确认、拾取卡入场时确认、超出接触范围等边界。脚本按七图配置逐条检查
-88 条手动事件的实际分发，不执行其剧情结果，不能代替设备通关。
+88 条手动事件的实际分发，不执行其剧情结果，不能代替设备通关。用火堆复测宽碰撞体：
+在边缘停半秒，向中心靠近，不离开再进入也应出现泼水提示；空桶不能直接灭火。
 
 ## 仅用遥控器
 
@@ -119,7 +120,7 @@
 ```powershell
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$package = Get-Item 'dist/chongfanchangzhenglu-1.3.1-2026122101-tv-release.apk'
+$package = Get-Item 'dist/chongfanchangzhenglu-1.3.1-2026122102-tv-release.apk'
 $archive = [IO.Compression.ZipFile]::OpenRead($package.FullName)
 try {
     $mainScript = $archive.Entries | Where-Object { $_.FullName -like 'assets/assets/main/index*.js' }

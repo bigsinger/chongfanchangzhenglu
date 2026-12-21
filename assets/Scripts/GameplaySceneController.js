@@ -1337,9 +1337,17 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 // 产生的过期接触，不会主动发现远处地图物体。
                 for (var t = u.default.itemStack.length - 1; t >= 0; t--) {
                     var e = u.default.itemStack[t];
-                    if (!e || !e.activeInHierarchy || Math.abs(e.x - this.hero.x) > 300 || Math.abs(e.y - this.hero.y) > 300) {
-                        u.default.itemStack.splice(t, 1);
+                    if (cc.isValid(e, true) && e.activeInHierarchy) {
+                        if (Math.abs(e.x - this.hero.x) <= 300 && Math.abs(e.y - this.hero.y) <= 300) continue;
+                        // 火堆宽 600，主角碰撞半径 58，首次接触可能在距中心 358 处。
+                        // 接触未结束前保留候选，进入 300 范围才可选中；不能要求再次撞入。
+                        var item = e.getComponent("InteractiveObject"), box = item && item.m_collider;
+                        var circle = this.hero_ts.m_collider;
+                        if (box && circle &&
+                            Math.abs(e.x + box.offset.x - this.hero.x - circle.offset.x) <= box.size.width / 2 + circle.radius &&
+                            Math.abs(e.y + box.offset.y - this.hero.y - circle.offset.y) <= box.size.height / 2 + circle.radius) continue;
                     }
+                    u.default.itemStack.splice(t, 1);
                 }
                 u.default.selectClosestItem();
             };
