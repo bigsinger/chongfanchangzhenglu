@@ -169,8 +169,26 @@ var i, n = this && this.__extends || (i = function (t, e) {
             e.prototype.setEvent = function (t) {
                 this.eventArr = t;
             };
-            e.prototype.getEvent = function (t) {
+            // 气泡、HUD 和手动确认必须指向同一条事件。剧情链中可能留有未完成
+            // 的自动事件（如兑换员），它们仍按索引执行，不应截走玩家的确认。
+            e.prototype.pendingOperation = function () {
+                if (!this.eventArr || this.itemConf.lockCount > 0) return null;
+                for (var i = 0; i < this.eventArr.length; i++) {
+                    var event = this.eventArr[i];
+                    if (event.isFinish) continue;
+                    if (Number(event.key) > 1e3) return null;
+                    if (Number(event.trigger) > 1) return event;
+                }
+                return null;
+            };
+            e.prototype.getEvent = function (t, operation) {
                 if (!this.eventArr) return null;
+                if (!t && operation > 1) {
+                    var current = this.pendingOperation();
+                    if (!current || Number(current.trigger) !== Number(operation)) return null;
+                    this.eventData = current;
+                    return current;
+                }
                 for (var e = 0, o = this.eventArr; e < o.length; e++) {
                     var i = o[e];
                     if (t) {
@@ -195,15 +213,8 @@ var i, n = this && this.__extends || (i = function (t, e) {
             e.prototype.getOpType = function () {
                 if (!this.eventArr || this.itemConf.lockCount > 0) return null;
                 if (this.itemConf.isDrag) return s.default.OP_DRAG;
-                for (var t = 0, e = this.eventArr; t < e.length; t++) {
-                    var o = e[t];
-                    if (!o.isFinish) {
-                        if (Number(o.key) > 1e3) return null;
-                        var i = Number(o.trigger);
-                        if (0 != i && 1 != i) return i;
-                    }
-                }
-                return null;
+                var event = this.pendingOperation();
+                return event ? Number(event.trigger) : null;
             };
             e.prototype.switchEvent = function () {
                 this.eventData.isFinish = !0;

@@ -75,15 +75,11 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     this.hero_ts.setDeath();
                 };
                 e.addStack = function (t) {
-                    for (var e in this.itemStack) if (this.itemStack[e] == t) {
-                        this.selectClosestItem();
-                        return;
-                    }
-                    var o = t.getComponent("InteractiveObject").getOpType();
-                    if (o && this.hero_ts.heroState != r.default.STATE_DRAG) {
-                        this.itemStack.push(t);
-                        this.selectClosestItem();
-                    }
+                    // 接触和可操作是两个条件。原地解锁不会再次触发碰撞开始，先保留
+                    // 真实接触，选取时再检查任务进度，离开时仍由 outStack 移除。
+                    if (this.hero_ts.heroState == r.default.STATE_DRAG || this.hero_ts.heroState == r.default.STATE_LADDER) return;
+                    if (this.itemStack.indexOf(t) < 0) this.itemStack.push(t);
+                    this.selectClosestItem();
                 };
                 e.selectClosestItem = function () {
                     // 只有物理碰撞接触上报的节点可以交互；接触栈内再按稳定优先级选择，
@@ -127,7 +123,9 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     var e = this, o = t.tag;
                     if (o != r.default.CO_BOOM && o != r.default.CO_DEATH && o != r.default.CO_BULLET) {
                         var i = t.node;
-                        if (o != r.default.CO_SHOWATT || "squat" == this.hero_ts.walkingMode) if (this.hero_ts.heroState != r.default.STATE_DRAG && this.hero_ts.heroState != r.default.STATE_LADDER && this.hero_ts.isEntity()) {
+                        if (o == r.default.CO_SHOWATT && "squat" != this.hero_ts.walkingMode) {
+                            this.gameManager.setInteract(r.default.OP_ATT);
+                        } else if (this.hero_ts.heroState != r.default.STATE_DRAG && this.hero_ts.heroState != r.default.STATE_LADDER && this.hero_ts.isEntity()) {
                             if (o != r.default.CO_NORMAL && 0 == t.sensor && this.hero_ts.heroState != r.default.STATE_DRAG && i.y > this.hero.y) {
                                 this.blockItem = i;
                                 this.gameManager.operateDir = 0;
@@ -165,9 +163,10 @@ var i, n = this && this.__extends || (i = function (t, e) {
                                 }
                                 this.isGround = !0;
                             }
-                        } else o == r.default.CO_ITEM && this.triggerEvent(i, 1); else {
-                            console.log("---------- CO_SHOWATT !!");
-                            this.gameManager.setInteract(r.default.OP_ATT);
+                        } else if (o == r.default.CO_ITEM) {
+                            // 过门或动作收尾期间主角可能暂时是传感器，此时也会显示气泡。
+                            this.addStack(i);
+                            this.triggerEvent(i, 1);
                         }
                     } else this.deathEvent(o);
                 };
@@ -326,7 +325,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                         }
                         if (1 == s.isClimb && this.hero.y < a.getColliderCenter().y && a.isEntity()) {
                             console.log("------------ 可攀爬");
-                            this.itemStack.push(t);
+                            if (this.itemStack.indexOf(t) < 0) this.itemStack.push(t);
                             this.cItem = t;
                             this.gameManager.setInteract(r.default.OP_CLIMB);
                             if (e == r.default.OP_CLIMB) {
@@ -344,7 +343,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                                 return;
                             }
                         }
-                        var u = a.getEvent(o);
+                        var u = a.getEvent(o, e);
                         if (null != u) {
                             require("./Logger").default.setContext({
                                 event: s.index + "|" + u.index + ":" + u.key

@@ -142,6 +142,10 @@ var i, n = this && this.__extends || (i = function (t, e) {
                         this.setHand(1);
                         this.setSwitchSolt();
                     }
+                    // 只加快玩家移动中的步态，避免脚底打滑；剧情、交互和计时动画不变。
+                    if (null == o && null != this.targetX && /^(?:(?:pail_|pailface_|bkface_)?(?:walk|run)(?:_at)?|qianxing|qianxing_hd|hudong|hudong_f)$/.test(t)) {
+                        o = 2;
+                    }
                     this.m_dragonBones.setAction(t, e, o || 1);
                     // 若转身时间线把 before/centre/after 置空，而下一动画没有附件时间线，
                     // Spine 会保留空槽，造成主角仍是搬运姿势但桶或箱子消失。普通动画
@@ -522,22 +526,14 @@ var i, n = this && this.__extends || (i = function (t, e) {
                             this.setState(s.default.HERO_BOATING);
                         } else {
                             var i = this.turnType > 0 ? 0 : 1 == this.goType || 2 == this.goType ? s.default.SPEED_WALK : this.goSpeed;
-                            if (this.hero_state == s.default.STATE_LOAD) {
-                                i = s.default.SPEED_LOAD_K;
-                                if (this.goods) if (21 == Number(this.goods.id)) {
-                                    i = s.default.SPEED_LOAD;
-                                    if ("shield" == this.goMod) {
-                                        i = this.goSpeed;
-                                        this.node.x += t ? i : -i;
-                                    } else this.node.x += t ? i : -i;
-                                } else {
-                                    i = s.default.SPEED_LOAD_K;
-                                    if ("shield" == this.goMod) {
-                                        i = this.goSpeed;
-                                        this.node.x += t ? i : -i;
-                                    } else this.node.x += t ? i : -i;
-                                }
-                            } else this.node.x += t ? i : -i;
+                            if (this.hero_state == s.default.STATE_LOAD && !this.turnType) {
+                                // 遮脸时优先保持慢行；其余搬运按满桶和空桶区分。
+                                i = "shield" == this.goMod ? this.goSpeed :
+                                    this.goods && Number(this.goods.id) == 21 ? s.default.SPEED_LOAD : s.default.SPEED_LOAD_K;
+                            }
+                            // 加速后的一帧可能超过到达容差，最后一步不能越过点击目标。
+                            i = Math.min(i, Math.abs(this.targetX - this.node.x));
+                            this.node.x += t ? i : -i;
                             this.setState(e);
                         }
                         this.m_isGo = !0;
@@ -630,6 +626,8 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 this.m_goods && "3" == this.m_goods.isthrow && "splash_await" != t && this.setSwitchLoad(this.m_goods);
             };
             e.prototype.setWalkingMode = function (t) {
+                // 切换步态时清掉上一次短距离跑步的减速标记。
+                if (this.goMod !== t) this.goType = 0;
                 this.goMod = t;
                 if ("squat" == t) {
                     this.goSpeed = s.default.SPEED_SQUAT;

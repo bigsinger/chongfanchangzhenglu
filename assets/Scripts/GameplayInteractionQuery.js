@@ -15,6 +15,7 @@ function distanceSquared(node, hero) {
 }
 
 function unfinishedEvent(component) {
+    if (component && typeof component.pendingOperation === 'function') return component.pendingOperation();
     if (!component || !Array.isArray(component.eventArr)) return null;
     for (var index = 0; index < component.eventArr.length; index++) {
         if (!component.eventArr[index].isFinish) return component.eventArr[index];

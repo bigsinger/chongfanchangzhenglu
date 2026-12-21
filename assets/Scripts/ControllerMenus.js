@@ -184,7 +184,7 @@ function create(view, name, exit, pause) {
         case "plotDialog":
             return single("OK 继续    返回键跳过对白", function () { view.advance(); }, function () { view.jumpCall(); });
         case "cgDialog": return single("", function () { view.skipAnimation(); });
-        case "pickupDialog": return single("OK 收下", function () { view.chickOver(); });
+        case "pickupDialog": return single("OK 收下", function () { view.chickOver(true); });
         case "showstoryDialog":
         case "gametipsDialog":
         case "checkDialog": return single("OK 或返回键关闭", function () { view._onClose(); });

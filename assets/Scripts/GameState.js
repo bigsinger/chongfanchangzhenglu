@@ -418,14 +418,15 @@ var i, n = this && this.__extends || (i = function (t, e) {
             e.isTest = !0;
             e.isConfNet = !1;
             e.mapKey = "";
-            e._version = "V_S_1.3.0";
-            e.SPEED_RUN = 4.5;
-            e.SPEED_WALK = 2.2;
-            e.SPEED_SQUAT = 1.8;
-            e.SPEED_DRAG = 1.8;
-            e.SPEED_LOAD_K = 4;
-            e.SPEED_LOAD = 2;
-            e.SPEED_SHIELD = 2;
+            e._version = "V_S_1.3.1";
+            // 单位为每个游戏帧的设计距离。步行、跑步和负重慢行的默认值与 comConf 同步。
+            e.SPEED_RUN = 11.6;
+            e.SPEED_WALK = 5.8;
+            e.SPEED_SQUAT = 3.6;
+            e.SPEED_DRAG = 3.6;
+            e.SPEED_LOAD_K = 8;
+            e.SPEED_LOAD = 4.2;
+            e.SPEED_SHIELD = 4.2;
             e.G_RANGE = 55;
             e.G_COUNT = 18;
             e.FOLLOW_RANGE = 180;

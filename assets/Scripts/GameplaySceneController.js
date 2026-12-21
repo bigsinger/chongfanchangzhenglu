@@ -998,33 +998,45 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     return;
                 }
                 if (action === "ok") {
-                    // 复用当前碰撞栈与原始事件；烤制锁住走路时仍允许再次确认。
-                    if (this.padTiming() || this.btn_user.activeInHierarchy) this.startBack();
-                    else if (this.btn_climb.activeInHierarchy) this.startClimbBack();
+                    // 烤制的第二次确认必须发给原计时器，不能被邻近目标抢走。
+                    if (this.padTiming()) return this.startBack(true);
+                    if (this.isCheck) return;
+                    // 原生层已过滤长按重复。按下时同步选取真实接触，避免等 HUD 的
+                    // 12 帧轮询；保留攀爬、攻击等由特殊碰撞单独提供的操作。
+                    if (this.btn_climb.activeInHierarchy) return this.startClimbBack(true);
+                    if (this.interactMod !== c.default.OP_ATT && this.hero_ts.heroState !== c.default.STATE_DRAG) {
+                        this.revalidateInteractionStack();
+                    }
+                    if (this.interactMod === c.default.OP_CLIMB && u.default.cItem) this.startClimbBack(true);
+                    else if (u.default.cItem || this.btn_user.activeInHierarchy) this.startBack(true);
                     return;
                 }
                 if (this.isCheck) return;
                 var ladder = this.hero_ts.ladderState;
                 if (action === "hint" || action === "up" && !ladder) {
-                    if (this.btn_climb.activeInHierarchy && action === "up") this.startClimbBack();
+                    if (this.btn_climb.activeInHierarchy && action === "up") this.startClimbBack(true);
                     else this.tipsBack();
                     return;
                 }
                 if (action === "item" || action === "down" && !ladder) {
                     var goods = this.hero_ts.goods;
-                    if (!goods || ladder || this.btnShield > 0) return;
+                    if (!goods || ladder) return;
                     if (Number(goods.isthrow) === 3) {
                         this.hero_ts.stopMove();
                         this.padItem = goods;
                     } else if (Number(goods.isthrow) === 1) {
-                        this.throwBack();
+                        this.throwBack(true);
                         if (this.isToucheLong === 1) this.padItem = goods;
                     }
                     return;
                 }
                 if (!dir || ladder && (dir === this.DIR_LEFT || dir === this.DIR_RIGHT)) return;
                 this.padDirection = dir;
-                this.padStepFrames = 8;
+                // 提速后短按仍只挪一小步。左右换向直接转身，避免转身动画吃掉整次轻按。
+                this.padStepFrames = ladder ? 8 : 4;
+                if (!ladder && this.hero_ts.heroState === c.default.STATE_NORMAL && !this.hero_ts.lockDir) {
+                    this.hero_ts.setDir(dir === this.DIR_RIGHT);
+                }
                 this.padReleased = false;
                 this.keyDirection = dir;
                 this.dirCall(dir);
@@ -1704,9 +1716,9 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     this.m_ThrowPos[i] = [n, a];
                 }
             };
-            e.prototype.throwBack = function () {
+            e.prototype.throwBack = function (fromPad) {
                 if (d.default.hasOpenPopup && d.default.hasOpenPopup()) return;
-                if (!(this.isCheck || this.btnShield > 0) && this.hero_ts.goods) {
+                if (!(this.isCheck || fromPad !== true && this.btnShield > 0) && this.hero_ts.goods) {
                     this.btnShield = 30;
                     this.operateDir = 0;
                     this.hero_ts.stopMove();
@@ -1715,21 +1727,22 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     this.hero_ts.setState(c.default.HERO_TOUZI);
                 }
             };
-            e.prototype.startBack = function () {
+            e.prototype.startBack = function (fromPad) {
                 if (d.default.hasOpenPopup && d.default.hasOpenPopup()) return;
                 // 计时玩法运行时会主动锁定场景，但可见操作键仍要接受第二次按下；否则
                 // 只能点击很小的世界气泡，HUD 会表现得像失效。
                 var t = u.default.cItem, e = t && t.getComponent(timingEvent.default), o = !!(e && e.isTiming);
-                if (!((this.isCheck && !o) || this.isToucheLong || this.btnShield > 0)) {
-                    this.btnShield = 25;
-                    u.default.analysisEvent(this.interactMod);
+                // 触摸事件会传入 Event 对象，只有明确来自实体键的 true 可绕过触摸防连点。
+                if (!((this.isCheck && !o) || this.isToucheLong || fromPad !== true && this.btnShield > 0)) {
+                    this.btnShield = Math.max(this.btnShield, 25);
+                    u.default.analysisEvent(o ? c.default.OP_COOKING_POTATO : this.interactMod);
                 }
             };
             e.prototype.endBack = function () { };
-            e.prototype.startClimbBack = function () {
+            e.prototype.startClimbBack = function (fromPad) {
                 if (d.default.hasOpenPopup && d.default.hasOpenPopup()) return;
-                if (!(this.isCheck || this.btnShield > 0)) {
-                    this.btnShield = 25;
+                if (!(this.isCheck || fromPad !== true && this.btnShield > 0)) {
+                    this.btnShield = Math.max(this.btnShield, 25);
                     if (this.m_guideNode && this.m_guideNode.x < 1e4) {
                         this.btn_climb.active = !1;
                         this.m_guideNode.x = 1e4;

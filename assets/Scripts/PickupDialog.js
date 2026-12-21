@@ -42,6 +42,8 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 e.goodsIndex = 0;
                 e.node_goods = null;
                 e.isReady = !1;
+                e.confirmPending = !1;
+                e.collecting = !1;
                 e.GOODS_HEIGHT = 92;
                 e.GOODS_WIDTH = 90;
                 return e;
@@ -86,12 +88,18 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 }
                 this.pan_goods.runAction(cc.sequence(cc.moveBy(.2, cc.v2(-664, 0)), cc.callFunc(function () {
                     t.isReady = !0;
+                    if (t.confirmPending) t.chickOver();
                 })));
                 this.node_black.runAction(cc.fadeIn(.2));
             };
-            e.prototype.chickOver = function () {
+            e.prototype.chickOver = function (fromPad) {
                 var t = this;
+                // 道具栏滑入的 0.2 秒内先记下 OK，动画结束只收取一次。
+                if (this.collecting) return;
+                if (fromPad === true && !this.isReady) this.confirmPending = !0;
                 if (this.isReady) {
+                    this.confirmPending = !1;
+                    this.collecting = !0;
                     this.isReady = !1;
                     this.node_black.active = !1;
                     var e = l.default.gameManager.mask_goods.x - 664 + 50 + this.goodsIndex * this.GOODS_WIDTH, o = l.default.gameManager.mask_goods.y, i = cc.spawn(cc.scaleTo(.3, .3), cc.moveTo(.3, cc.v2(e, o)));

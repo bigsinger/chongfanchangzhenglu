@@ -3,21 +3,21 @@
     "id": "1",
     "configname": "主角走路速度",
     "configname2": "walk",
-    "configdata": "2.5",
+    "configdata": "5.8",
     "configtxt": "小二娃走路的速度设置"
   },
   {
     "id": "2",
     "configname": "主角跑步速度",
     "configname2": "run",
-    "configdata": "5.8",
+    "configdata": "11.6",
     "configtxt": "小二娃奔跑的速度设置"
   },
   {
     "id": "3",
     "configname": "主角慢走速度",
     "configname2": "slow_walk",
-    "configdata": "2.1",
+    "configdata": "4.2",
     "configtxt": "小二娃在火焰区域遮脸慢走的速度设置"
   },
   {

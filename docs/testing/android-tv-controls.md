@@ -1,4 +1,4 @@
-# Android TV 及无触屏操作回归（1.3.0）
+# Android TV 及无触屏操作回归（1.3.1）
 
 这份清单补充[完整通关流程](full-playthrough-test-process.md)。每轮记录设备、系统、版本、
 输入来源和实际到达的地图。模拟器能验证信号处理，不能代替电视桌面、蓝牙配对和物理断连实测。
@@ -49,7 +49,7 @@
    仅返回 `Success` 不算通过，某些模拟器强制指定不存在的 ABI 也可能返回成功。
 
    ```powershell
-   $tvApk = (Get-Item 'dist/chongfanchangzhenglu-1.3.0-2026122002-tv-release.apk').FullName
+   $tvApk = (Get-Item 'dist/chongfanchangzhenglu-1.3.1-2026122101-tv-release.apk').FullName
    adb -s $serial install --no-streaming -r --abi armeabi-v7a $tvApk
    adb -s $serial shell dumpsys package $game | Select-String 'primaryCpuAbi|versionCode'
    # 先完成 32 位启动、遥控器测试并退出，再检查 64 位。
@@ -71,6 +71,16 @@
 
 两次库大小均与压缩包中的对应条目一致。系统能查询到电视启动入口。最终包的输入脚本回放通过。
 这里记录的是模拟器安装验证，不等同于 32 位游戏启动、实体电视验证或完整通关。
+
+## 1.3.1 移动与交互回归
+
+在空旷直路按住方向键，按 60 个游戏帧核对位移：步行 348、跑步 696、遮脸或满桶 252、
+空桶 480、蹲行和拖拽 216（设计单位）。平地轻点最低 4 帧，反向轻点也要能移动，松手不漂移。
+不要用脚步动画快慢、系统按键重复周期或模拟器墙钟时间判断位移。
+
+站在任务物品旁等它解锁，不离开接触区直接按 OK；刚进图时也要能确认。对照触屏防连点、
+剧情锁、计时中的二次确认、拾取卡入场时确认、超出接触范围等边界。脚本按七图配置逐条检查
+88 条手动事件的实际分发，不执行其剧情结果，不能代替设备通关。
 
 ## 仅用遥控器
 
@@ -109,7 +119,7 @@
 ```powershell
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$package = Get-Item 'dist/chongfanchangzhenglu-1.3.0-2026122002-tv-release.apk'
+$package = Get-Item 'dist/chongfanchangzhenglu-1.3.1-2026122101-tv-release.apk'
 $archive = [IO.Compression.ZipFile]::OpenRead($package.FullName)
 try {
     $mainScript = $archive.Entries | Where-Object { $_.FullName -like 'assets/assets/main/index*.js' }
