@@ -200,8 +200,11 @@ game.eventMap = {};
 context.console = { log: noop };
 modules.Logger.default.setContext = data => called.push(data.event);
 let count = 0;
-for (const map of require('./published-maps.json')) {
-  const rows = JSON.parse(maps.find(row => row.name === map.scene).content).confArr;
+const dispatch = require('../../../assets/Scripts/NightDispatch');
+for (const map of require('./published-maps.json').concat(dispatch.level)) {
+  const data = map === dispatch.level ? dispatch.create() : JSON.parse(maps.find(row => row.name === map.scene).content);
+  require('../../../assets/Scripts/ConfigRepair').default.repairScene(map.scene, data);
+  const rows = data.confArr;
   for (const conf of rows) {
     const item = Object.assign(new Item(), { itemConf: conf, eventArr: conf.eventTrigger });
     const node = { x: 0, y: 0, activeInHierarchy: true, getComponent: type => type === 'InteractiveObject' ? item : null };
@@ -223,7 +226,7 @@ for (const map of require('./published-maps.json')) {
     }
   }
 }
-assert.equal(count, 88);
+assert.equal(count, 94); // 原始 88 条，移除手动让路，新增红星报、六个夜路交互。
 const far = { activeInHierarchy: true, x: player.node.x + 301, y: 0,
   getComponent: () => ({ getOpType: () => game.OP_PICK }) };
 events.addStack(far);
@@ -287,4 +290,4 @@ card.chickOver();
 key('ok');
 assert.equal(collected, 1);
 popup.pop.destroyed = true;
-console.log('实测帧位移、短按换向、原地解锁、触摸保护、计时确认通过；七张地图手动事件：' + count);
+console.log('实测帧位移、短按换向、原地解锁、触摸保护、计时确认通过；八关手动事件：' + count);

@@ -44,6 +44,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
             e.prototype.initData = function (t) {
                 this.m_Data = t[0].split("|");
                 this.m_callBack = t[1];
+                this.dispatchQuestion = t[2];
             };
             e.prototype.onLoad = function () {
                 this.label_question.overflow = cc.Label.Overflow.SHRINK;
@@ -51,7 +52,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 this.label_question.node.height = Math.max(92, this.label_question.node.height);
             };
             e.prototype.start = function () {
-                this.m_nowData = s.default.answerConf[this.m_Data[0]];
+                this.m_nowData = this.dispatchQuestion || s.default.answerConf[this.m_Data[0]];
                 this.label_question.string = this.m_questionIndex + "." + this.m_nowData.question;
                 this.label_answer1.string = this.m_nowData.answer1;
                 this.label_answer2.string = this.m_nowData.answer2;

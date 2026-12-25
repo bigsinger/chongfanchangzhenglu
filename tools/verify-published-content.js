@@ -46,7 +46,9 @@ if (!Array.isArray(boundary.plannedChapterCards) || boundary.plannedChapterCards
 }
 
 const derivedMapCounts = {};
-for (const entry of manifest) {
+// 原版边界仍是七张，不开放未完成的 scenes_d3_4 草稿。
+const dispatch = require('../assets/Scripts/NightDispatch');
+for (const entry of manifest.concat(dispatch.level)) {
   derivedMapCounts[entry.chapter] = Math.max(derivedMapCounts[entry.chapter] || 0, Number(entry.map));
 }
 if (JSON.stringify(derivedMapCounts) !== JSON.stringify(SaveManager.PUBLISHED_MAP_COUNTS)) {
@@ -267,7 +269,7 @@ for (const answer of answers) {
   if (!String(answer.explanation || '').trim()) fail(`答题 ${answer.id} 缺少解释`);
 }
 
-for (let index = 1; index <= manifest.length; index++) {
+for (let index = 1; index <= manifest.length + 1; index++) {
   const tip = tips.find((entry) => String(entry.id) === String(index));
   if (!tip || !String(tip.ms || '').trim()) fail(`发布地图 ${index} 缺少任务提示`);
   if (tip && /老奶奶过马路/.test(tip.ms)) fail(`发布地图 ${index} 仍使用占位提示`);

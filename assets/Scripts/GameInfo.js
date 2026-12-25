@@ -13,7 +13,7 @@ Object.defineProperty(o, "__esModule", {
         });
         var i = function () {
             function t() { }
-            t._version = "V_S_1.3.1";
+            t._version = "V_S_1.4.0";
             t.nowGkId = 1;
             return t;
         }();

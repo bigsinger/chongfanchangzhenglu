@@ -418,7 +418,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
             e.isTest = !0;
             e.isConfNet = !1;
             e.mapKey = "";
-            e._version = "V_S_1.3.1";
+            e._version = "V_S_1.4.0";
             // 单位为每个游戏帧的设计距离。步行、跑步和负重慢行的默认值与 comConf 同步。
             e.SPEED_RUN = 11.6;
             e.SPEED_WALK = 5.8;
@@ -534,7 +534,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
             e.publishedMapCounts = {
                 1: 2,
                 2: 2,
-                3: 3
+                3: 4
             };
             e.publishedLevels = [{
                 chapter: 1,
@@ -564,6 +564,10 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 chapter: 3,
                 map: 3,
                 title: "小学堂兑换点"
+            }, {
+                chapter: 3,
+                map: 4,
+                title: "夜路递信"
             }];
             e.chapterName = ["第一节 ", "第二节 ", "第三节 ", "第四节 ", "第五节 "];
             return e;

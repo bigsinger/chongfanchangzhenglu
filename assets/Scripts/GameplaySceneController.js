@@ -285,6 +285,8 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 this.m_lastParallaxX = null;
                 this.m_lastParallaxY = null;
                 var o = t[0], i = t[1];
+                // 原版同编号为未发布草稿。番外使用独立存档键，只复用主路的布景和地形。
+                if ("scenes_d3_4" === o) o = "night_dispatch";
                 require("./Logger").default.setContext({
                     chapter: c.default.chapter,
                     map: o,
@@ -297,7 +299,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 var n = new cc.Node();
                 n.name = "throwParent";
                 this.layer_black.active && (this.ani_node.node.active = !1);
-                this.createPrefab("view/" + o, function (t) {
+                this.createPrefab("view/" + ("night_dispatch" === o ? "scenes_d3_1" : o), function (t) {
                     if (null != t) {
                         e.gameNode = t;
                         h.default.gameNode = t;
@@ -329,10 +331,15 @@ var i, n = this && this.__extends || (i = function (t, e) {
                             l = a.gomod;
                         }
                         if (!s) {
-                            var d = r.default.getPointConf(o);
+                            var d = "night_dispatch" === o ? require("./NightDispatch").create() : r.default.getPointConf(o);
                             s = d.confArr;
                             e.initCameraData = d.initCamera;
                         }
+                        if ("scenes_d3_3" === o) {
+                            var road = r.default.getTempData("scenes_d3_1");
+                            require("./ConfigRepair").default.repairSupply(s, u.default.crossEvent, road && road.itemArr);
+                        }
+                        if ("night_dispatch" === o) require("./NightDispatch").tint(t);
                         e.mapName = o;
                         e.itemCount = s.length;
                         console.log("------------- confArr ", s);
@@ -605,6 +612,14 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 r.default.cleanHeroItem();
                 r.default.cleanCorssData();
                 r.default.cleanHeroFollow();
+                if (!t && 3 == c.default.chapter && 1 == c.default.mapIndex) {
+                    // 王守仓的最后一句对白接原创尾声；先落盘，再切场景。
+                    r.default.clearRunState();
+                    c.default.initMapInfo(3, 4);
+                    l.default.stopBGM();
+                    cc.director.loadScene("transitionScene");
+                    return;
+                }
                 if (!t || "" == t) {
                     this.openEffect(.01, function () {
                         var t = require("./CompletionTracker").default.endingText();
@@ -814,6 +829,29 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     var o = this.layer_master.getChildByName(t);
                     o && (o.opacity = Number(e));
                 }
+            };
+            // 夜路沿用原有接触传感器、单按钮对白、三选一答题和存档流程。
+            e.prototype.visitDispatchPost = function (role) {
+                if (this.gameOperate || this.m_chapterTransitionPending) return;
+                var scene = this, story = require("./NightDispatch"), progress = this.hero_ts.heroConf.dispatchProgress;
+                var message = story.act(progress, role);
+                this.changeForceWait(true);
+                this.saveItemConf({ x: this.hero.x, y: this.hero.y }, this.hero_ts.walkingMode);
+                function say(text, done) {
+                    d.default.open("dialog/tipsDialog", ["<size=25>" + text + "</>", "", done, null, null, true]);
+                }
+                if (message) {
+                    say(message, function () {
+                        scene.changeForceWait(false);
+                        u.default.remindHero();
+                    });
+                    return;
+                }
+                d.default.open("dialog/answerDialog", ["night", function () {
+                    scene.scheduleOnce(function () {
+                        say(story.ending(progress), function () { scene.chapterOver(""); });
+                    }, .3);
+                }, story.question(progress)]);
             };
             e.prototype.chapterOver = function (t) {
                 console.log("-------- chapterOver !!", t);
@@ -2024,7 +2062,8 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     scenes_d2_2: 4,
                     scenes_d3_1: 5,
                     scenes_d3_2: 6,
-                    scenes_d3_3: 7
+                    scenes_d3_3: 7,
+                    night_dispatch: 8
                 }, e = t[this.mapName] || 1;
                 d.default.open("dialog/gametipsDialog", [e]);
             };

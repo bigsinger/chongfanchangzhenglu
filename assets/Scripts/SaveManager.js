@@ -21,7 +21,7 @@ var i = {
     PUBLISHED_MAP_COUNTS: {
         1: 2,
         2: 2,
-        3: 3
+        3: 4
     },
     MAX_UNLOCKED_CHAPTER: 2,
     _commitTimer: null,

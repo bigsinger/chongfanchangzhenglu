@@ -96,9 +96,42 @@ var i = {
         }
     }
 }, a = {
+    // 申请单由主路政委发出。先在柜台左侧敬礼，再到更靠左的取货处领箱。
+    // 旧档可能在对齐完成、兑换员尚未走开时退出；此时无需重播整段动画。
+    repairSupply: function (items, cross, mainRoad) {
+        var changed = 0;
+        function row(list, index) {
+            return (list || []).filter(function (v) { return v.index == index; })[0];
+        }
+        function event(item, index) {
+            return item && row(item.eventTrigger, index);
+        }
+        function set(obj, key, value) {
+            if (obj && obj[key] !== value) {
+                obj[key] = value;
+                changed++;
+            }
+        }
+        var clerk = row(items, 3), salute = row(items, 20), crate = row(items, 21);
+        var order = event(row(mainRoad, 27), 3), aligned = event(salute, 2);
+        if (!salute || salute.name !== "敬礼" || !aligned) return 0;
+        // 让路是剧情指令，不应在答题后抢先占用 OK 键。
+        set(event(clerk, 12), "trigger", "0");
+        set(salute, "x", 565);
+        if ((order && order.isFinish) || (cross || []).some(function (v) {
+            return v.cross == 3 && v.param === "20|1";
+        })) set(salute, "isHide", false);
+        if (crate && crate.name === "物资" && !crate.isDead) {
+            set(crate, "x", 275);
+            set(crate, "z", 315);
+            set(crate, "isHide", !aligned.isFinish || !!event(crate, 1).isFinish);
+        }
+        return changed;
+    },
     repairScene: function (t, e, o) {
         var a = i[t], s = n[t], geometry = geometryRepairs[t], r = 0;
         if (!e || !Array.isArray(e.confArr)) return r;
+        if (t === "scenes_d3_3") r += this.repairSupply(e.confArr);
         if (a) for (var c = 0; c < e.confArr.length; c++) {
             var l = e.confArr[c], h = l.eventTrigger || [];
             for (var d = 0; d < h.length; d++) {

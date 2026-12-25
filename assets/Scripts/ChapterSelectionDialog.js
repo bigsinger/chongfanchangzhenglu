@@ -192,6 +192,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 if (t && e) {
                     this.label_name_r.string = "第" + t.chapter + "章 " + r.default.maxchapterName[t.chapter - 1] + " · 第" + t.map + "关";
                     this.label_info_r.string = "      " + t.title + "\n\n" + (e.chapter_txt || p.default.shortText(t.chapter));
+                    if (t.chapter === 3 && t.map === 4) this.label_info_r.string = "夜路递信 · 原创尾声\n\n担架队等着过河。问清渡口，认准灯号，替王守仓把信送到哨兵手中。路旁的伤员，或许见过哥哥。";
                     this.label_info_r.enableWrapText = !0;
                     this.label_info_r.overflow = cc.Label.Overflow.SHRINK;
                     this.label_num_r.string = t.chapter + ":" + t.map;

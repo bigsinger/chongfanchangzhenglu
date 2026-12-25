@@ -156,6 +156,8 @@ var i = {
 
     _actionText: function (t, e, o) {
         if (!t) return "";
+        if (t.conf && t.conf.dispatchRole) return "kit" === t.conf.dispatchRole ? "查看【救护箱】" : "交谈【" + t.conf.name + "】";
+        if ("scenes_d3_3" === o && t.conf && 20 == t.conf.index) return "向兑换员敬礼";
         var i = Number(t.event.trigger), n = this._targetName(t.conf), a = this._goodsName(e), s = !!(e && t.event.limit === e.nameid), r = t.conf && t.conf.name, c = this._doorText(t.conf, o);
         if (c) return c;
         if (e && t.event.limit && t.event.limit !== e.nameid) return "当前目标需要【" + this._goodsName({
@@ -322,7 +324,22 @@ var i = {
             })) && (i = r, s = 4 === a.total ? "返回【白石渡主路】领取补给任务" : "返回【白石渡主路】完成本章任务");
         }
         a && a.total > 1 && !(i && "prop25" === i.event.limit) && (s += "  " + a.done + "/" + a.total);
-        if (i && i.distance >= 260) s += i.deltaX >= 0 ? "  →" : "  ←";
+        if (t && t.mapName === "night_dispatch") {
+            s = require("./NightDispatch").objective(t.hero_ts.heroConf.dispatchProgress, t.hero.x);
+        } else if (t && t.mapName === "scenes_d3_3" && t.itemMap) {
+            // 只改变任务导航，不扩大任何可点击区域。实际按钮仍依据当前接触。
+            var box = t.itemMap[21], salute = t.itemMap[20], grandma = t.itemMap[18];
+            var clerk = t.itemMap[3] && t.itemMap[3].getComponent("InteractiveObject");
+            var answered = clerk && clerk.getConf().eventTrigger.some(function (v) { return v.index == 2 && v.isFinish; });
+            if (o && o.nameid === "prop25") s = "带物资箱从左门返回医疗点，交给赵医生 ←";
+            else if (box && box.activeInHierarchy) s = "拾取柜台外的物资箱" + (Math.abs(box.x - t.hero.x) < 95 ? "" : box.x > t.hero.x ? " →" : " ←");
+            else if (salute && salute.activeInHierarchy) s = "到柜台前向兑换员敬礼 →";
+            else if (answered && grandma && grandma.activeInHierarchy) {
+                s = grandma.getComponent("InteractiveObject").getConf().eventTrigger.some(function (v) {
+                    return v.index == 1 && v.isFinish;
+                }) ? "从左门返回主路，协助医生后找政委申请物资 ←" : "到柜台旁和大妈交谈 →";
+            } else if (i && i.distance >= 260) s += i.deltaX >= 0 ? "  →" : "  ←";
+        } else if (i && i.distance >= 260) s += i.deltaX >= 0 ? "  →" : "  ←";
         return {
             objective: s,
             action: i && !i.navigationOnly && i.distance <= 300 ? this._actionText(i, o, t.mapName) : "",

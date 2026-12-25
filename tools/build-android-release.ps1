@@ -16,12 +16,13 @@ param(
     [Parameter(Mandatory)]
     [string]$SigningProperties,
     [ValidateRange(1, 2100000000)]
-    [int]$VersionCode = 2026122103,
+    [int]$VersionCode = 2026122501,
     [ValidatePattern('^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$')]
-    [string]$VersionName = '1.3.1',
+    [string]$VersionName = '1.4.0',
     [ValidatePattern('^[A-Z]$')]
     [string]$DriveLetter = 'S',
     [switch]$TvCompatible,
+    [switch]$OptimizeMedia,
     [switch]$SkipGenerate,
     [switch]$SkipNative,
     [switch]$AllowDirtySource
@@ -236,6 +237,11 @@ if (-not $SkipGenerate) {
 if ($LASTEXITCODE -ne 0) { throw '生产包裁剪失败' }
 & node (Join-Path $projectRoot 'tools\verify-production-bundle.js')
 if ($LASTEXITCODE -ne 0) { throw '生产包裁剪验证失败' }
+if ($OptimizeMedia) {
+    if ($SkipGenerate) { throw '资源优化必须使用重新生成的发布副本，不能重复量化' }
+    & node (Join-Path $projectRoot 'tools\optimize-release-assets.js') --apply
+    if ($LASTEXITCODE -ne 0) { throw '发布图片优化失败' }
+}
 
 $env:LONGMARCH_COCOS_ENGINE = $cocosEngineRoot.Replace('\', '/')
 $env:LONGMARCH_BUILD_JDK = $JavaHome

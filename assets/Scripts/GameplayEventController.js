@@ -371,6 +371,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                                         }
                                         1e3 == f && a.setBubble(!1);
                                         e > 1 && this.hero_ts.initAllState();
+                                        if (s.dispatchRole && e > 1) return this.gameManager.visitDispatchPost(s.dispatchRole);
                                         var b = Number(_.result), C = u.param, x = Number(u.last);
                                         if ("initPos" == s.key) {
                                             this.triggerRoleEvent(b, u);
@@ -508,6 +509,12 @@ var i, n = this && this.__extends || (i = function (t, e) {
 
                                             case 15:
                                                 a.setEntity(u.openKnock);
+                                                // 柜台内侧仍有挡板。让路后在玩家一侧亮出唯一的物资箱。
+                                                if ("scenes_d3_3" === this.gameManager.mapName && s.index == 3 && u.index == 12) {
+                                                    var crateNode = this.gameManager.getTriggerItem(21);
+                                                    var crate = crateNode && crateNode.getComponent("InteractiveObject");
+                                                    if (crate && crate.getConf().isHide && !crate.getConf().isDead) crate.unLock(false, false);
+                                                }
                                                 break;
 
                                             case 16:

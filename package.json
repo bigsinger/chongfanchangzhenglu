@@ -1,6 +1,6 @@
 {
   "name": "chongfanchangzhenglu",
-  "version": "1.3.1",
+  "version": "1.4.0",
   "private": true,
   "description": "重返长征路 Cocos Creator 2.4.15 迁移与质量验证",
   "scripts": {

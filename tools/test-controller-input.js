@@ -41,7 +41,7 @@ for (let i = 0; i < 5; i++) {
 home.cancel();
 assert.deepEqual(events.splice(0), ['btn_gameBack', 'btn_chapter', 'btn_story', 'btn_prop', 'btn_menu', 'exit']);
 
-const levels = require('../tests/manual/android-game/published-maps.json');
+const levels = require('../tests/manual/android-game/published-maps.json').concat(require('../assets/Scripts/NightDispatch').level);
 const cards = dialog('chapterDialog');
 const levelView = {
   levelTargets: levels, touchChapter: 1, chapterMap: {},
@@ -51,10 +51,10 @@ const levelView = {
 levels.forEach((_, i) => { levelView.chapterMap[i + 1] = button(cards, 'node_chapter' + (i + 1)); });
 const selection = menus.create(levelView, 'chapterDialog');
 selection.move('left');
-assert.equal(selection.index, 6);
+assert.equal(selection.index, 7);
 assert.deepEqual(events, []);
 selection.accept();
-assert.deepEqual(events.splice(0), ['scenes_d3_3']);
+assert.deepEqual(events.splice(0), ['night_dispatch']);
 for (const level of levels) {
   selection.move('right');
   assert.equal(selection.nodes[selection.index].name, 'node_chapter' + (selection.index + 1));
@@ -87,4 +87,4 @@ const settings = menus.create({
 settings.move('down');
 settings.move('left');
 assert.deepEqual(events.splice(0), [[1, .9]]);
-console.log('电视操作：主菜单、七图选关、重置默认取消、答题、暂停、音量通过');
+console.log('电视操作：主菜单、八关选关、重置默认取消、答题、暂停、音量通过');

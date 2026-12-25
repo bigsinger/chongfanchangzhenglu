@@ -144,6 +144,9 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 this.m_animationAry = [];
                 this.roleDragonBones();
                 if (1 == r.default.mapIndex) this.executeEvent(); else {
+                    if (3 == r.default.chapter && 4 == r.default.mapIndex) {
+                        this.m_plotVal = ["白石渡，入夜。最后一副担架还在等船。", "小二娃接到一封急信。这一次，换他为队伍探路。"];
+                    }
                     this.m_isLoadNeed = 2;
                     l.default.gamePlayBGM("loadbg");
                     this.m_playSection = this.m_ChapterAry[1];
