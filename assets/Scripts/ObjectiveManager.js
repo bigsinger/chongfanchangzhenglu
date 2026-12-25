@@ -333,7 +333,14 @@ var i = {
             var answered = clerk && clerk.getConf().eventTrigger.some(function (v) { return v.index == 2 && v.isFinish; });
             if (o && o.nameid === "prop25") s = "带物资箱从左门返回医疗点，交给赵医生 ←";
             else if (box && box.activeInHierarchy) s = "拾取柜台外的物资箱" + (Math.abs(box.x - t.hero.x) < 95 ? "" : box.x > t.hero.x ? " →" : " ←");
-            else if (salute && salute.activeInHierarchy) s = "到柜台前向兑换员敬礼 →";
+            else if (salute && salute.activeInHierarchy) {
+                var finished = salute.getComponent("InteractiveObject").getConf().eventTrigger.some(function (v) {
+                    return v.index == 2 && v.isFinish;
+                });
+                if (!finished) s = "到柜台前向兑换员敬礼" + (Math.abs(salute.x - t.hero.x) < 95 ? "" : salute.x > t.hero.x ? " →" : " ←");
+                else if (i && i.event.param === "prop25") s = "拾回放下的物资箱" + (i.deltaX >= 0 ? " →" : " ←");
+                else s = "从左门返回医疗点 ←";
+            }
             else if (answered && grandma && grandma.activeInHierarchy) {
                 s = grandma.getComponent("InteractiveObject").getConf().eventTrigger.some(function (v) {
                     return v.index == 1 && v.isFinish;

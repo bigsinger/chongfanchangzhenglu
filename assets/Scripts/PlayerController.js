@@ -905,7 +905,8 @@ var i, n = this && this.__extends || (i = function (t, e) {
             };
             e.prototype.setSwitchSolt = function (t) {
                 void 0 === t && (t = 1);
-                var e = this.m_goods ? this.m_goods.id : 0;
+                // 物资箱和水桶在独立负重插槽，不能再请求不存在的 body_prop 附件。
+                var e = this.m_goods && 3 != this.m_goods.isthrow ? this.m_goods.id : 0;
                 e = t ? e : 0;
                 this.m_dragonBones.switchSolt(Number(e));
             };

@@ -62,7 +62,8 @@ var i, n = this && this.__extends || (i = function (t, e) {
             };
             e.getPointConf = function (t) {
                 console.log("---------- 读取关卡数据 " + t);
-                if (a.default.isTest) return this.confData[t];
+                // 游戏运行时会原地标记事件完成、删除物品。重选同一关必须取干净的模板副本。
+                if (a.default.isTest) return this.confData[t] && JSON.parse(JSON.stringify(this.confData[t]));
                 var e = cc.sys.localStorage.getItem(t);
                 console.log("---------- 读取关卡数据 ", e);
                 return this.readJSON(t, this.confData[t] || null);

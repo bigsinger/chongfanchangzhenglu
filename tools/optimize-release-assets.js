@@ -24,15 +24,14 @@ async function acceptable(source, encoded) {
     const a = await pixels(source);
     const b = await pixels(encoded);
     if (a.info.width !== b.info.width || a.info.height !== b.info.height || a.data.length !== b.data.length) return false;
-    let alpha = 0, rgb = 0;
+    let rgb = 0;
     for (let i = 0; i < a.data.length; i += 4) {
         const x = a.data[i + 3], y = b.data[i + 3];
-        if ((!x && y) || (x === 255 && y < 250)) return false;
-        alpha += Math.abs(x - y);
+        if (x !== y) return false;
         for (let k = i; k < i + 3; ++k) rgb += Math.abs(a.data[k] * x - b.data[k] * y);
     }
     const n = a.info.width * a.info.height;
-    return alpha <= 1.8 * n && rgb <= 4 * 3 * 255 * n;
+    return rgb <= 4 * 3 * 255 * n;
 }
 
 // 量化后的图集需要还原原始 alpha，否则骨骼动画四边形会带出灰边。

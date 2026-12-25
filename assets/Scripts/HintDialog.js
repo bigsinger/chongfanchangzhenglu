@@ -69,7 +69,8 @@ var i, n = this && this.__extends || (i = function (t, e) {
             };
             e.prototype.sureBack = function () {
                 this._onClose();
-                r.default.stopBGM();
+                // 关内短对白沿用提示页排版，确认时仍应保留场景音乐。
+                if (!(this.m_data[6] && this.m_data[6].keepMusic)) r.default.stopBGM();
                 this.m_suerBack && this.m_suerBack();
             };
             e.prototype.cancelBack = function () {

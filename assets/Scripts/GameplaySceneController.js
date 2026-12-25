@@ -339,6 +339,13 @@ var i, n = this && this.__extends || (i = function (t, e) {
                             var road = r.default.getTempData("scenes_d3_1");
                             require("./ConfigRepair").default.repairSupply(s, u.default.crossEvent, road && road.itemArr);
                         }
+                        if ("scenes_d3_2" === o) {
+                            // 老存档可能在抱箱动画与写入跨图事件之间退出。只在实际持箱时补发。
+                            var held = r.default.getHeroItem();
+                            if (held && held.nameid === "prop25" && !u.default.crossEvent.some(function (v) {
+                                return v.cross == 2 && v.param === "18|1";
+                            })) u.default.addCrossEvent({ cross: 2, param: "18|1" });
+                        }
                         if ("night_dispatch" === o) require("./NightDispatch").tint(t);
                         e.mapName = o;
                         e.itemCount = s.length;
@@ -838,7 +845,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 this.changeForceWait(true);
                 this.saveItemConf({ x: this.hero.x, y: this.hero.y }, this.hero_ts.walkingMode);
                 function say(text, done) {
-                    d.default.open("dialog/tipsDialog", ["<size=25>" + text + "</>", "", done, null, null, true]);
+                    d.default.open("dialog/tipsDialog", ["<color=#412719><size=30><b>" + text + "</b></size></color>", "", done, null, null, true, { keepMusic: true }]);
                 }
                 if (message) {
                     say(message, function () {

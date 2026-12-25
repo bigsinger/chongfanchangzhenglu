@@ -116,15 +116,22 @@ var i = {
         var order = event(row(mainRoad, 27), 3), aligned = event(salute, 2);
         if (!salute || salute.name !== "敬礼" || !aligned) return 0;
         // 让路是剧情指令，不应在答题后抢先占用 OK 键。
-        set(event(clerk, 12), "trigger", "0");
+        var clearance = event(clerk, 12);
+        set(clearance, "trigger", "0");
+        // 旧版曾能用 OK 误触一次性的让路事件。敬礼后若该事件已被消耗，
+        // 重新接通这一步，否则脚本走不到解除控制的 1|2。
+        if (clearance && clearance.isFinish && !aligned.isFinish) set(clearance, "isFinish", false);
         set(salute, "x", 565);
         if ((order && order.isFinish) || (cross || []).some(function (v) {
             return v.cross == 3 && v.param === "20|1";
         })) set(salute, "isHide", false);
-        if (crate && crate.name === "物资" && !crate.isDead) {
+        // 已领申请单时大妈已经离开，隐藏重叠的旧对话热区，避免抢走敬礼的确认键。
+        if (!salute.isHide) set(row(items, 18), "isHide", true);
+        var pickup = event(crate, 1);
+        if (pickup && crate.name === "物资" && !crate.isDead) {
             set(crate, "x", 275);
             set(crate, "z", 315);
-            set(crate, "isHide", !aligned.isFinish || !!event(crate, 1).isFinish);
+            set(crate, "isHide", !aligned.isFinish || !!pickup.isFinish);
         }
         return changed;
     },

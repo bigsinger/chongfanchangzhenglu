@@ -32,7 +32,7 @@ exports.create = function (seed) {
             key: kit ? "goods" : "trigger", url: kit ? "public/goods/box1" : "", ani: p[3],
             width: kit ? 116 : 100, height: kit ? 55 : 100, z: kit ? 310 : 230,
             sx: kit ? 1 : .85, sy: kit ? 1 : .85, r: 0, lockCount: 0, isOb: false,
-            box: {width: 145, height: 105, x: 0, y: 0}, button: {x: 0, y: 0},
+            box: {width: 145, height: 105, x: 0, y: 0}, button: {x: 0, y: kit ? 175 : 265},
             eventTrigger: [{index: 1, key: "1", trigger: kit ? "6" : "2", isLoop: true,
                 param: "", next: "", last: 0, delay: 0, heroTigger: true}]
         };
