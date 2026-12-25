@@ -195,6 +195,12 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     if (t.chapter === 3 && t.map === 4) this.label_info_r.string = "夜路递信 · 原创尾声\n\n担架队等着过河。问清渡口，认准灯号，替王守仓把信送到哨兵手中。路旁的伤员，或许见过哥哥。";
                     this.label_info_r.enableWrapText = !0;
                     this.label_info_r.overflow = cc.Label.Overflow.SHRINK;
+                    // 预制体原为自增高单行占位；改用自动缩字后必须明确分配多行空间。
+                    // 标题下缘 y=203，收藏图标上缘 y=-60，留出 23 像素间距。
+                    this.label_info_r.node.height = 240;
+                    this.label_info_r.fontSize = 24;
+                    this.label_info_r.lineHeight = 31;
+                    this.label_info_r.node.color = cc.color(255, 235, 200);
                     this.label_num_r.string = t.chapter + ":" + t.map;
                     var o = e.chapter_prop.split("|");
                     var i = null != this.storyCount[t.chapter] ? this.storyCount[t.chapter] : 0, n = null != this.itemCount[t.chapter] ? this.itemCount[t.chapter] : 0;

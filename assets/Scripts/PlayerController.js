@@ -928,10 +928,10 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 this.m_dragonBones.switchHead(t);
             };
             e.prototype.onBeginContact = function (t, e, o) {
-                h.default.checkCollision(o);
+                if (h.default.hero_ts === this) h.default.checkCollision(o);
             };
             e.prototype.onEndContact = function (t, e, o) {
-                h.default.leaveCollision(o);
+                if (h.default.hero_ts === this) h.default.leaveCollision(o);
             };
             e.prototype.addDialog = function (t) {
                 var e = this;

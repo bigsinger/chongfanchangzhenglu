@@ -290,4 +290,10 @@ card.chickOver();
 key('ok');
 assert.equal(collected, 1);
 popup.pop.destroyed = true;
-console.log('实测帧位移、短按换向、原地解锁、触摸保护、计时确认通过；八关手动事件：' + count);
+// 离场后的物理回调不能再读取已释放的主角，也不应干扰下一关。
+events.resetTransientState();
+events.leaveCollision({ tag: game.CO_ITEM, node: {} });
+events.checkCollision({ tag: game.CO_ITEM, node: {} });
+const emptyGuide = Object.assign(new Item(), { itemConf: {} });
+emptyGuide.hideTopGuide();
+console.log('实测帧位移、短按换向、原地解锁、触摸保护、计时确认与离场清理通过；八关手动事件：' + count);

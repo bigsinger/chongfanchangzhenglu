@@ -28,7 +28,7 @@ exports.create = function (seed) {
     var items = posts.map(function (p, i) {
         var kit = p[0] === "kit";
         return {
-            index: i + 2, dispatchRole: p[0], name: p[1], x: p[2], y: kit ? -272 : -245,
+            index: i + 2, dispatchRole: p[0], name: p[1], x: p[2], y: kit ? -272 : -245, guide: "",
             key: kit ? "goods" : "trigger", url: kit ? "public/goods/box1" : "", ani: p[3],
             width: kit ? 116 : 100, height: kit ? 55 : 100, z: kit ? 310 : 230,
             sx: kit ? 1 : .85, sy: kit ? 1 : .85, r: 0, lockCount: 0, isOb: false,

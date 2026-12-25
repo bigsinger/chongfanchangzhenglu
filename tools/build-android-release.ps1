@@ -16,7 +16,7 @@ param(
     [Parameter(Mandatory)]
     [string]$SigningProperties,
     [ValidateRange(1, 2100000000)]
-    [int]$VersionCode = 2026122501,
+    [int]$VersionCode = 2026122503,
     [ValidatePattern('^\d+\.\d+\.\d+(?:[-+][A-Za-z0-9.-]+)?$')]
     [string]$VersionName = '1.4.0',
     [ValidatePattern('^[A-Z]$')]

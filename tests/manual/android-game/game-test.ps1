@@ -267,6 +267,7 @@ delete from data where key in ('tempData','cross','heroItem','heroFollow','heroS
 function Set-HeroPosition {
     Stop-Game
     $sceneKey = "scenes_d${Chapter}_${Map}"
+    if ($Chapter -eq 3 -and $Map -eq 4) { $sceneKey = 'night_dispatch' }
     $query = "select value from data where key='tempData';"
     $json = Invoke-DeviceSqlite -Action query -Sql $query -Format scalar
     if (-not $json) {
@@ -528,6 +529,8 @@ function Test-Stability {
     if ($maps.Count -ne 7) {
         throw "发布地图清单异常：$publishedMapFile"
     }
+    # 独立原创尾声复用主路地形，不能将同编号的编辑器草稿加入原版清单。
+    $maps += [pscustomobject]@{ chapter = 3; map = 4; scene = 'night_dispatch' }
     try {
         Invoke-Adb -Arguments @('logcat', '-c')
         while ((Get-Date) -lt $deadline) {

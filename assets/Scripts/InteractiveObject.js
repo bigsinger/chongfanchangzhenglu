@@ -706,6 +706,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                 }
             };
             e.prototype.hideTopGuide = function () {
+                if (!this.itemConf || !this.itemConf.guide) return;
                 var t = this.itemConf.guide.split("|"), e = Number(t[0]);
                 if (e > 1e3 && e <= 2e3) this.hideTopImg(); else if (e > 2e3) switch (e) {
                     case 2001:

@@ -120,6 +120,7 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     }
                 };
                 e.checkCollision = function (t) {
+                    if (!this.hero_ts || !this.hero || !t || !t.node) return;
                     var e = this, o = t.tag;
                     if (o != r.default.CO_BOOM && o != r.default.CO_DEATH && o != r.default.CO_BULLET) {
                         var i = t.node;
@@ -171,8 +172,11 @@ var i, n = this && this.__extends || (i = function (t, e) {
                     } else this.deathEvent(o);
                 };
                 e.leaveCollision = function (t) {
+                    // Box2D 可能在场景停用后的下一帧补发离开事件，此时主角已解绑。
+                    if (!this.hero_ts || !this.hero || !t || !t.node) return;
                     if (t.tag != r.default.CO_SHOWATT) {
                         var e = t.node, o = e.getComponent("InteractiveObject");
+                        if (t.tag == r.default.CO_ITEM && !o) return;
                         if (t.tag == r.default.CO_ITEM) {
                             o.setBubble(!1, 0, !0);
                             this.checkLeave(e);

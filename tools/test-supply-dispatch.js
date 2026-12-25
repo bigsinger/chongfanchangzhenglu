@@ -43,6 +43,7 @@ assert(!saves.isPublishedLocation(3, 5));
 const solutions = new Set();
 for (let seed = 0; seed < 9; seed++) {
     const data = night.create(seed);
+    assert(data.confArr.slice(1).every(item => typeof item.guide === 'string'));
     const s = data.confArr[0].dispatchProgress;
     assert(night.act(s, 'guard'));
     night.act(s, 'leader');

@@ -1,4 +1,4 @@
-# Android TV 及无触屏操作回归（1.3.1）
+# Android TV 及无触屏操作回归（1.4.0）
 
 这份清单补充[完整通关流程](full-playthrough-test-process.md)。每轮记录设备、系统、版本、
 输入来源和实际到达的地图。模拟器能验证信号处理，不能代替电视桌面、蓝牙配对和物理断连实测。
@@ -7,7 +7,7 @@
 
 1. 使用独立测试存档。选关确认会载入指定关卡，不要在玩家进度上实验。
    核对包名、签名和 ABI。旧签名与新签名不一致时，不能用覆盖安装迁移，禁止自动卸载或清数据。
-2. 运行 `npm test`。其中 `npm run check:contracts` 回放菜单、七张卡片、答题、音量、
+2. 运行 `npm test`。其中 `npm run check:contracts` 回放菜单、八张卡片、答题、音量、
    重置确认和实际交互提示。用 JDK 在临时目录验证摇杆回中、斜推、反向和 HAT：
 
    ```powershell
@@ -49,7 +49,7 @@
    仅返回 `Success` 不算通过，某些模拟器强制指定不存在的 ABI 也可能返回成功。
 
    ```powershell
-   $tvApk = (Get-Item 'dist/chongfanchangzhenglu-1.3.1-2026122103-tv-release.apk').FullName
+   $tvApk = (Get-Item 'dist/chongfanchangzhenglu-1.4.0-2026122503-tv-release.apk').FullName
    adb -s $serial install --no-streaming -r --abi armeabi-v7a $tvApk
    adb -s $serial shell dumpsys package $game | Select-String 'primaryCpuAbi|versionCode'
    # 先完成 32 位启动、遥控器测试并退出，再检查 64 位。
@@ -79,8 +79,8 @@
 不要用脚步动画快慢、系统按键重复周期或模拟器墙钟时间判断位移。
 
 站在任务物品旁等它解锁，不离开接触区直接按 OK；刚进图时也要能确认。对照触屏防连点、
-剧情锁、计时中的二次确认、拾取卡入场时确认、超出接触范围等边界。脚本按七图配置逐条检查
-88 条手动事件的实际分发，不执行其剧情结果，不能代替设备通关。用火堆复测宽碰撞体：
+剧情锁、计时中的二次确认、拾取卡入场时确认、超出接触范围等边界。脚本按八关配置逐条检查
+94 条手动事件的实际分发，不执行其剧情结果，不能代替设备通关。用火堆复测宽碰撞体：
 在边缘停半秒，向中心靠近，不离开再进入也应出现泼水提示；空桶不能直接灭火。
 村屋长梯两端已超出中心 300，必须与梯身接触后才能按 OK 上下梯；离开梯口不能再触发。
 
