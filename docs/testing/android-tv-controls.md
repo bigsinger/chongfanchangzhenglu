@@ -121,7 +121,7 @@
 ```powershell
 $OutputEncoding = [Text.UTF8Encoding]::new($false)
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$package = Get-Item 'dist/chongfanchangzhenglu-1.3.1-2026122103-tv-release.apk'
+$package = Get-Item 'dist/chongfanchangzhenglu-1.4.0-2026122503-tv-release.apk'
 $archive = [IO.Compression.ZipFile]::OpenRead($package.FullName)
 try {
     $mainScript = $archive.Entries | Where-Object { $_.FullName -like 'assets/assets/main/index*.js' }
